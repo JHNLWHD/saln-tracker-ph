@@ -2,7 +2,7 @@
 
 The redesign keeps every existing public Firebase profile and nested SALN entry as-is in hosted Turso. Editorial review is not a migration or display gate. Original totals, item arrays, dates, statuses, source links and unknown fields stay in the typed capture. The public view uses the original public fields and document-ID URLs. The reviewed document tables do not replace or change that copy.
 
-Profiles with absent or non-array SALN fields remain in the typed copy. SQL record counts include array entries.
+Profiles with absent or non-array SALN fields remain in the typed copy. SQL record counts include array entries. Public reads isolate profiles whose required fields cannot be projected, so an invalid document cannot break healthy profiles. All raw documents remain in the immutable capture; public profile counts can therefore differ from raw capture counts. Missing or unusable stored slugs use the original document ID.
 
 The 18 October 2026 comparison found 49 profiles and 129 SALN entries. Every typed field matched the selected hosted database. All 51 Git-held PDFs matched their original bytes. The public Firebase collection is the application's data source; this comparison does not claim a backup of the entire Firebase project.
 

@@ -6,7 +6,14 @@ Set server-only `SOURCE_TIPS_DATABASE_URL` and `SOURCE_TIPS_AUTH_TOKEN` for a de
 
 Set a separate server-only `SOURCE_TIPS_RATE_LIMIT_SECRET` of at least 32 random characters. Netlify supplies the trusted client address through the action context. The app stores its HMAC, never the address, and accepts at most five tips from that client in ten minutes. The check and insertion use the same private write transaction. Request headers cannot change the limit. Both form and enhanced `.data` submissions use this check. Explicit local file queues without a Netlify context share one local development limit.
 
-Initialize a local destination with `SOURCE_TIPS_DATABASE_URL=file:.data/source-tips.db npm run archive:source-tip-destination -- --environment local`. For a named remote staging destination, set `SOURCE_TIPS_ENVIRONMENT=staging` and `STAGING_SOURCE_TIPS_HOST` from the reviewed private staging inventory, then use `--environment staging`. The configured private URL must match that host. This command rejects production mode; operators must still verify the actual resource and credential grants and must not relabel production as staging. Missing configuration keeps the public form unavailable. An uninitialized, full or failed destination produces a retry message rather than a receipt.
+Create the local directory and initialize the private destination:
+
+```sh
+mkdir -p .data
+SOURCE_TIPS_DATABASE_URL=file:.data/source-tips.db npm run archive:source-tip-destination -- --environment local
+```
+
+For a named remote staging destination, set `SOURCE_TIPS_ENVIRONMENT=staging` and `STAGING_SOURCE_TIPS_HOST` from the reviewed private staging inventory, then use `--environment staging`. The configured private URL must match that host. This command rejects production mode; operators must still verify the actual resource and credential grants and must not relabel production as staging. Missing configuration keeps the public form unavailable. An uninitialized, full or failed destination produces a retry message rather than a receipt.
 
 Run the initializer again for an existing private destination before deploying this change. It adds the private rate key and index without changing old tips. A client limit returns 429 with `Retry-After: 600`; other queue failures return 503. The limit controls one client's burst. Reviewers still need retention and must monitor distributed abuse.
 

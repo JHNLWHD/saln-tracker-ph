@@ -36,7 +36,8 @@ function publicProfile(value: unknown) {
   const document = object(value), id = document.id;
   if (typeof id !== 'string' || !id || id.includes('/')) throw new Error('Stored legacy profile has no document ID');
   const profile = fields(document.data);
-  const slug = string(profile.slug) || id, name = string(profile.name);
+  const storedSlug = profile.slug === undefined ? null : object(profile.slug);
+  const slug = storedSlug?.type === 'string' ? string(storedSlug) || id : id, name = string(profile.name);
   if (!name) throw new Error('Stored legacy profile has no name');
   return {
     id, slug, name, position: string(profile.position), agency: string(profile.agency),
@@ -67,7 +68,10 @@ export async function readLegacyRecords(): Promise<LegacyData | null> {
     if (!rows.length) return null;
     const documents: unknown = JSON.parse(String(rows[0].documents_json));
     if (!Array.isArray(documents)) throw new Error('Stored legacy capture has no documents');
-    const profiles = documents.map(publicProfile);
+    // A failed public projection does not remove its preserved raw document.
+    const profiles = documents.flatMap(document => {
+      try { return [publicProfile(document)]; } catch { return []; }
+    });
     if (new Set(profiles.map(profile => profile.id)).size !== profiles.length) throw new Error('Stored legacy document IDs are not unique');
     return { capturedAt: String(rows[0].captured_at), profiles };
   } catch (error) {
