@@ -4,9 +4,10 @@ import { directoryFromRecords } from './directory';
 /** In-memory snapshots make route and domain checks independent of remote services. */
 export function createLocalArchive(records: PersonRecord[] = [], home: ArchiveHome = { rosters: [], recentlyAdded: [] }): Archive {
   const snapshot = structuredClone(records);
+  const homeSnapshot = structuredClone(home);
   return {
-    async browsePeople(filters) { return directoryFromRecords(snapshot, filters); },
-    async readHome() { return structuredClone(home); },
+    async browsePeople(filters) { return structuredClone(directoryFromRecords(snapshot, filters)); },
+    async readHome() { return structuredClone(homeSnapshot); },
     async listPeople() {
       return structuredClone(snapshot.filter(record => record.person.eligibility === "eligible"));
     },

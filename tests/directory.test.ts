@@ -44,6 +44,14 @@ test('native directory searches only public identity/office fields and applies r
     assert.equal(financialRow.latestSummary?.declaredNetWorth, '54555.00');
     assert.deepEqual(financialRow.summaryReportingDate, { value: '2024', precision: 'year' });
     assert.deepEqual(directoryFromRecords([(await archive.findPersonBySlug('risa-hontiveros'))!], filters()).rows[0], financialRow);
+    const localSnapshot = createLocalArchive([(await archive.findPersonBySlug('risa-hontiveros'))!]);
+    const localRow = (await localSnapshot.browsePeople(filters())).rows[0];
+    assert.ok(localRow.latestSummary && localRow.summaryReportingDate);
+    localRow.latestSummary.declaredNetWorth = '1.00';
+    localRow.summaryReportingDate.value = '1900';
+    assert.equal((await localSnapshot.findPersonBySlug('risa-hontiveros'))?.financialSummaries[0].declaredNetWorth, '54555.00');
+    assert.equal((await localSnapshot.findPersonBySlug('risa-hontiveros'))?.filings[0].reportingDate.value, '2024');
+    assert.equal((await localSnapshot.browsePeople(filters())).rows[0].latestSummary?.declaredNetWorth, '54555.00');
     assert.equal((await browse()).rows[0].id, 'person-risa-hontiveros', 'Acquired copies appear before empty profiles, before pagination');
     await applyReviewedManifest(db, { id: 'synthetic-summary-correction', version: 1, kind: 'correction', payload: { review, target: { type: 'financial_summary', id: 'synthetic-summary' }, previousCorrectionId: null, reason: 'Synthetic reviewed transcription correction', changes: { declaredNetWorth: '54554.99' }, citations: [{ id: 'summary-proof', title: 'Printed total box', url: 'https://example.org/source', publisher: 'Test', type: 'official_record', supports: ['declaredNetWorth'], publishedDate: null }] } });
     assert.equal((await browse('q=Risa')).rows[0].latestSummary?.declaredNetWorth, '54554.99');
