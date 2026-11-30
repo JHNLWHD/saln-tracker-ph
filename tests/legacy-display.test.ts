@@ -24,6 +24,7 @@ test('legacy profiles without a stored slug keep their document ID routes and ne
   const documents = [
     { id: 'neighbor', path: 'officials/neighbor', data: typedFirestoreValue({ name: 'Neighbor', slug: 'neighbor-slug', saln_records: [] }) },
     { id: 'collision-neighbor', path: 'officials/collision-neighbor', data: typedFirestoreValue({ name: 'Stored slug matches another document ID', slug: 'fallback-0', saln_records: [] }) },
+    ...['shared-one', 'shared-two'].map(id => ({ id, path: `officials/${id}`, data: typedFirestoreValue({ name: id, slug: 'shared-slug', saln_records: [] }) })),
     ...[undefined, null, ''].map((slug, index) => ({ id: `fallback-${index}`, path: `officials/fallback-${index}`, data: typedFirestoreValue({ name: `Fallback ${index}`, ...(slug === undefined ? {} : { slug }), saln_records: [] }) })),
   ];
   try {
@@ -34,12 +35,13 @@ test('legacy profiles without a stored slug keep their document ID routes and ne
     const { loader: home } = await import('../app/routes/home');
     const { loader: person } = await import('../app/routes/official.$slug');
     const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
-    assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['neighbor', 'neighbor-slug'], ['collision-neighbor', 'fallback-0'], ['fallback-0', 'fallback-0'], ['fallback-1', 'fallback-1'], ['fallback-2', 'fallback-2']]);
+    assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['neighbor', 'neighbor-slug'], ['collision-neighbor', 'fallback-0'], ['shared-one', 'shared-slug'], ['shared-two', 'shared-slug'], ['fallback-0', 'fallback-0'], ['fallback-1', 'fallback-1'], ['fallback-2', 'fallback-2']]);
     for (const { id } of documents) {
       const result = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
       assert.equal(result.legacy?.id, id);
     }
     await assert.rejects(person(routeArgs({ request: new Request('http://localhost/official/neighbor-slug?from=bookmark'), params: { slug: 'neighbor-slug' }, context: {} }, '/official/:slug')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/neighbor?from=bookmark');
+    await assert.rejects(person(routeArgs({ request: new Request('http://localhost/official/shared-slug'), params: { slug: 'shared-slug' }, context: {} }, '/official/:slug')), error => error instanceof Response && error.status === 404);
   } finally {
     await closeArchive(); client.close();
     for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;

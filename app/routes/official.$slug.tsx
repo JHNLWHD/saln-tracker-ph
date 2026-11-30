@@ -17,7 +17,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     // The former site looked up Firestore document IDs; some stored slug fields differ.
     const aliases = person ? [person.person.slug, ...person.person.legacySlugs] : [];
     const matched = profiles?.filter(profile => aliases.includes(profile.id) || aliases.includes(profile.slug)) ?? [];
-    const legacy = profiles?.find(profile => profile.id === params.slug) ?? profiles?.find(profile => profile.slug === params.slug) ?? (matched.length === 1 ? matched[0] : undefined);
+    const slugMatches = profiles?.filter(profile => profile.slug === params.slug) ?? [];
+    const legacy = profiles?.find(profile => profile.id === params.slug) ?? (slugMatches.length === 1 ? slugMatches[0] : undefined) ?? (matched.length === 1 ? matched[0] : undefined);
     if (legacy) {
       if (params.slug !== legacy.id) throw redirect(`/official/${encodeURIComponent(legacy.id)}${new URL(request.url).search}`, 301);
       return { legacy };
