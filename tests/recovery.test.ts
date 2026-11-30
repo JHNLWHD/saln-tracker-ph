@@ -385,7 +385,12 @@ test('post-import recovery requires the accepted raw legacy capture even when th
     await importReviewedPerson(db, JSON.parse(await readFile(new URL('../data/reviewed/0001-ferdinand-marcos-jr.json', import.meta.url), 'utf8')));
     const expected = (await exportPublicSnapshot(db)).snapshot.version;
     const documents = [1, 2].map(index => ({ id: `official-${index}`, path: `officials/official-${index}`, data: typedFirestoreValue({ name: `Official ${index}`, saln_records: Array.from({ length: index }, (_, i) => ({ year: 2025 - i, net_worth: 100 + i })), unknownField: 'Preserve this too' }) }));
-    const legacy = { dataSha256: createHash('sha256').update(canonicalJson(documents)).digest('hex'), documentCount: 2, salnCount: 3 };
+    documents.push(
+      { id: 'without-records', path: 'officials/without-records', data: typedFirestoreValue({ name: 'Without SALN field' }) },
+      { id: 'null-records', path: 'officials/null-records', data: typedFirestoreValue({ name: 'Null SALN field', saln_records: null }) },
+      { id: 'opaque-records', path: 'officials/opaque-records', data: typedFirestoreValue({ name: 'Preserved opaque SALN field', saln_records: { original: 'retained' } }) },
+    );
+    const legacy = { dataSha256: createHash('sha256').update(canonicalJson(documents)).digest('hex'), documentCount: 5, salnCount: 3 };
     const capture = { ...legacy, projectId: 'saln-tracker-ph', scope: 'public_reader', finishedAt: '2026-10-01T00:00:00.000Z' };
     async function verify(expectation: unknown = legacy) {
       // Every variant still has the exact accepted reviewed snapshot and a matching live database digest.
@@ -411,7 +416,7 @@ test('post-import recovery requires the accepted raw legacy capture even when th
     const changed = [{ ...documents[0], extra: 'Changed raw field' }, documents[1]];
     await client.execute({ sql: 'UPDATE legacy_firestore_captures SET document_count = 2, documents_json = ?', args: [canonicalJson(changed)] });
     await assert.rejects(verify(), /Legacy raw data differs/);
-    await client.execute({ sql: 'UPDATE legacy_firestore_captures SET documents_json = ?', args: [canonicalJson(documents)] });
+    await client.execute({ sql: 'UPDATE legacy_firestore_captures SET document_count = ?, documents_json = ?', args: [legacy.documentCount, canonicalJson(documents)] });
     const partial = documents.slice(0, 1), partialHash = createHash('sha256').update(canonicalJson(partial)).digest('hex');
     await insert(partialHash, '2026-10-02T00:00:00.000Z', partial);
     await assert.rejects(verify(), /active legacy capture differs/);

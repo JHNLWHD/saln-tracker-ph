@@ -10,7 +10,7 @@ import { createDbArchive, importReviewedPerson } from '../app/db/people.server';
 import type { ReviewedFiling } from '../app/db/filing-validation';
 import { createLocalDocumentStorage } from '../app/storage/objects.server';
 
-test('import CLIs reject migration rollback flags without publishing, while migration rollback remains available', async () => {
+test('import CLIs reject unsupported flags and mismatched staging storage before publication', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'saln-cli-options-'));
   const url = `file:${join(directory, 'archive.db')}`;
   const objects = join(directory, 'objects');
@@ -52,6 +52,12 @@ test('import CLIs reject migration rollback flags without publishing, while migr
     assert.equal(imported.status, 0, imported.stderr);
     assert.equal((await archive.findPersonBySlug(person.person.slug))?.filings.length, 1);
     assert.deepEqual(await createLocalDocumentStorage(objects).get(sha256), bytes);
+    const staging = { ...env, ARCHIVE_ENVIRONMENT: 'staging', TURSO_DATABASE_URL: 'libsql://archive-staging.example.invalid', TURSO_AUTH_TOKEN: 'synthetic-write-token', STAGING_TURSO_HOST: 'archive-staging.example.invalid', ARCHIVE_STORAGE: 'r2', R2_ENDPOINT: 'https://r2-staging.example.invalid', R2_BUCKET: 'documents-staging', R2_ACCESS_KEY_ID: 'synthetic-key', R2_SECRET_ACCESS_KEY: 'synthetic-secret', STAGING_R2_ENDPOINT: 'https://r2-staging.example.invalid', STAGING_R2_BUCKET: 'documents-staging' };
+    for (const changed of [{ R2_BUCKET: 'different-bucket' }, { R2_ENDPOINT: 'https://different-r2.example.invalid' }, { STAGING_R2_BUCKET: '' }, { STAGING_R2_ENDPOINT: '' }]) {
+      const rejected = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/import-filing.ts', manifestPath, documentPath, '--environment', 'staging'], { env: { ...staging, ...changed }, encoding: 'utf8', timeout: 5000 });
+      assert.equal(rejected.status, 1, rejected.stderr);
+      assert.match(rejected.stderr, /Document storage does not match the reviewed staging target/);
+    }
     const rollback = run('scripts/migrate.ts', ['--environment', 'local', '--down']);
     assert.equal(rollback.status, 0, rollback.stderr);
     assert.deepEqual((await client.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'")).rows, []);

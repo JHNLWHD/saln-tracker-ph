@@ -17,6 +17,36 @@ import { exportPublicSnapshot } from '../app/archive/snapshot.server';
 import { applyReviewedManifest } from '../app/db/manifests.server';
 import type { LegacyProfile } from '../app/db/legacy.server';
 
+test('legacy profiles without a stored slug keep their document ID routes and neighboring profiles', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-slug-'));
+  const url = `file:${join(directory, 'archive.db')}`, { client, db } = connectArchive({ url });
+  const previous = { ARCHIVE_ADAPTER: process.env.ARCHIVE_ADAPTER, TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL, TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN };
+  const documents = [
+    { id: 'neighbor', path: 'officials/neighbor', data: typedFirestoreValue({ name: 'Neighbor', slug: 'neighbor-slug', saln_records: [] }) },
+    { id: 'collision-neighbor', path: 'officials/collision-neighbor', data: typedFirestoreValue({ name: 'Stored slug matches another document ID', slug: 'fallback-0', saln_records: [] }) },
+    ...[undefined, null, ''].map((slug, index) => ({ id: `fallback-${index}`, path: `officials/fallback-${index}`, data: typedFirestoreValue({ name: `Fallback ${index}`, ...(slug === undefined ? {} : { slug }), saln_records: [] }) })),
+  ];
+  try {
+    await migrateArchive(db);
+    await client.executeMultiple(legacyCopySchema.join(';'));
+    await client.execute({ sql: 'INSERT INTO legacy_firestore_captures VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['a'.repeat(64), 'saln-tracker-ph', 'public_reader', '2026-10-18T00:00:00.000Z', documents.length, '{}', JSON.stringify(documents)] });
+    Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
+    const { loader: home } = await import('../app/routes/home');
+    const { loader: person } = await import('../app/routes/official.$slug');
+    const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+    assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['neighbor', 'neighbor-slug'], ['collision-neighbor', 'fallback-0'], ['fallback-0', 'fallback-0'], ['fallback-1', 'fallback-1'], ['fallback-2', 'fallback-2']]);
+    for (const { id } of documents) {
+      const result = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
+      assert.equal(result.legacy?.id, id);
+    }
+    await assert.rejects(person(routeArgs({ request: new Request('http://localhost/official/neighbor-slug?from=bookmark'), params: { slug: 'neighbor-slug' }, context: {} }, '/official/:slug')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/neighbor?from=bookmark');
+  } finally {
+    await closeArchive(); client.close();
+    for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('legacy browsing groups current and former officials by branch with President and Vice President first', () => {
   const profile = (id: string, name: string, position: string, agency: string | null, status = 'active'): LegacyProfile => ({ id, slug: id, name, position, agency, status, term_start: null, term_end: null, saln_records: [] });
   const data = { capturedAt: '2026-10-18T00:00:00.000Z', profiles: [

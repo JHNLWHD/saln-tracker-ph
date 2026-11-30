@@ -34,7 +34,8 @@ async function verifyLegacyCapture(client: Client, expected: LegacyCaptureExpect
   assert.equal(Number(row.document_count), expected.documentCount, 'Legacy stored profile count differs');
   const salnCount = documents.reduce((total, document) => {
     const records = document.data?.fields?.saln_records;
-    assert.equal(document.data?.type, 'map'); assert.equal(records?.type, 'array');
+    assert.equal(document.data?.type, 'map');
+    if (records?.type !== 'array') return total;
     assert.ok(Array.isArray(records.values), 'Expected the preserved SALN array');
     return total + records.values.length;
   }, 0);

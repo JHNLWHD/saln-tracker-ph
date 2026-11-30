@@ -20,5 +20,8 @@ export function writeDatabaseConfig(args: string[], env: NodeJS.ProcessEnv = pro
   if (!env.TURSO_AUTH_TOKEN) throw new Error("TURSO_AUTH_TOKEN is required for the staging database");
   const parsed = new URL(url);
   if (!["libsql:", "https:"].includes(parsed.protocol)) throw new Error("Remote database URL must use libsql or HTTPS");
+  if (parsed.username || parsed.password || parsed.search || parsed.hash || !['', '/'].includes(parsed.pathname)) throw new Error('Staging databases require a credential-free remote root URL');
+  const host = parsed.port === '443' ? parsed.hostname : parsed.host;
+  if (!env.STAGING_TURSO_HOST || host !== env.STAGING_TURSO_HOST) throw new Error('Database does not match the reviewed staging target');
   return { url, authToken: env.TURSO_AUTH_TOKEN };
 }

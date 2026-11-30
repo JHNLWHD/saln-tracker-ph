@@ -114,6 +114,40 @@ test('review timestamps order same-day replacements independently of IDs and imp
   } finally { await state.close(); }
 });
 
+test('Roster replay preserves the corrections that supported its original application', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'saln-roster-replay-'));
+  const { client, db } = connectArchive({ url: `file:${join(directory, 'archive.db')}` });
+  try {
+    await migrateArchive(db);
+    const person = await json('0001-ferdinand-marcos-jr.json');
+    person.tenures[0].endDate = { value: '2025', precision: 'year' };
+    person.tenures[0].citations.push({ id: 'synthetic-original-end', title: 'Synthetic original end date', url: 'https://example.org/original-end', publisher: 'Test', type: 'official_record', supports: ['endDate'], publishedDate: null });
+    await applyReviewedManifest(db, { id: 'person:roster-replay', version: 1, kind: 'person', payload: person });
+    const roster = await json('0005-executive-roster-2026-09-28.json');
+    roster.payload.members = roster.payload.members.slice(0, 1);
+    await assert.rejects(applyReviewedManifest(db, roster), /Tenure does not include/);
+    const correction = { id: 'synthetic-clear-end', version: 1, kind: 'correction', payload: {
+      review: { reviewedAt: '2026-10-01', reviewedBy: 'Synthetic reviewer' }, target: { type: 'tenure', id: person.tenures[0].id },
+      reason: 'Synthetic corrected boundary', previousCorrectionId: null, changes: { endDate: null },
+      citations: [{ id: 'synthetic-corrected-end', title: 'Synthetic boundary evidence', url: 'https://example.org/corrected-end', publisher: 'Test', type: 'official_record', supports: ['endDate'], publishedDate: null }],
+    } };
+    await applyReviewedManifest(db, correction);
+    assert.equal((await applyReviewedManifest(db, roster)).status, 'applied');
+    assert.equal((await createDbArchive(db).readHome()).rosters[0].rows.length, 1);
+    const applied = (await exportPublicSnapshot(db)).snapshotJson;
+    assert.equal((await applyReviewedManifest(db, roster)).status, 'unchanged');
+    assert.equal((await exportPublicSnapshot(db)).snapshotJson, applied);
+    await applyReviewedManifest(db, { ...correction, id: 'synthetic-restore-end', payload: {
+      ...correction.payload, review: { ...correction.payload.review, reviewedAt: '2026-10-03' }, previousCorrectionId: correction.id,
+      changes: { endDate: { value: '2025', precision: 'year' } },
+    } });
+    assert.equal((await createDbArchive(db).readHome()).rosters[0].rows.length, 0);
+    const corrected = (await exportPublicSnapshot(db)).snapshotJson;
+    assert.equal((await applyReviewedManifest(db, roster)).status, 'unchanged');
+    assert.equal((await exportPublicSnapshot(db)).snapshotJson, corrected);
+  } finally { client.close(); await rm(directory, { recursive: true, force: true }); }
+});
+
 test('Roster reads and exports exclude Tenures whose corrected dates or verification no longer support membership', async () => {
   for (const changes of [{ startDate: { value: '2027', precision: 'year' } }, { endDate: { value: '2025', precision: 'year' } }, { verificationStatus: 'unverified' }, { verificationStatus: 'disputed', disputedFacts: ['office'] }]) {
     const state = await setup();

@@ -139,11 +139,20 @@ test("initial migration reverses and can be reapplied to an empty local database
 
 test("remote CLI writes require an explicit staging target and cannot publish production", () => {
   assert.deepEqual(writeDatabaseConfig([], {}), { url: "file:.data/archive.db" });
-  const remote = { TURSO_DATABASE_URL: "libsql://example.turso.io", TURSO_AUTH_TOKEN: "test-token", ARCHIVE_ENVIRONMENT: "staging" };
+  const remote = { TURSO_DATABASE_URL: "libsql://example.turso.io", TURSO_AUTH_TOKEN: "test-token", ARCHIVE_ENVIRONMENT: "staging", STAGING_TURSO_HOST: "example.turso.io" };
   assert.throws(() => writeDatabaseConfig([], remote), /Remote writes require/);
   assert.throws(() => writeDatabaseConfig(["--environment", "production"], remote), /release approval/);
   assert.throws(() => writeDatabaseConfig(["--environment", "staging"], { ...remote, ARCHIVE_ENVIRONMENT: "production" }), /Remote writes require/);
   assert.equal(writeDatabaseConfig(["--environment", "staging"], remote).url, remote.TURSO_DATABASE_URL);
+  for (const changed of [
+    { STAGING_TURSO_HOST: '' },
+    { TURSO_DATABASE_URL: 'libsql://other.example.invalid' },
+    { TURSO_DATABASE_URL: 'https://user:password@example.turso.io' },
+    { TURSO_DATABASE_URL: 'libsql://example.turso.io?token=synthetic' },
+    { TURSO_DATABASE_URL: 'https://example.turso.io/another-database' },
+  ]) assert.throws(() => writeDatabaseConfig(['--environment', 'staging'], { ...remote, ...changed }), /staging target|remote root URL/);
+  assert.equal(writeDatabaseConfig(['--environment', 'staging'], { ...remote, TURSO_DATABASE_URL: 'libsql://example.turso.io:443' }).url, 'libsql://example.turso.io:443');
+  assert.equal(writeDatabaseConfig(['--environment', 'staging'], { ...remote, TURSO_DATABASE_URL: 'https://example.turso.io:444', STAGING_TURSO_HOST: 'example.turso.io:444' }).url, 'https://example.turso.io:444');
 });
 
 test("existing profile route reads reviewed metadata from a local SQL database", async () => {

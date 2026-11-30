@@ -28,6 +28,9 @@ export async function runManifestImport(legacyKind?: "person" | "filing") {
   if (manifest.kind === "filing") {
     const expected = config.url.startsWith("file:") ? "local" : "r2";
     if (process.env.ARCHIVE_STORAGE !== expected) throw new Error(`This database target requires ARCHIVE_STORAGE=${expected}`);
+    if (expected === 'r2' && (!process.env.STAGING_R2_ENDPOINT || !process.env.STAGING_R2_BUCKET || process.env.R2_BUCKET !== process.env.STAGING_R2_BUCKET || new URL(process.env.R2_ENDPOINT ?? '').href !== new URL(process.env.STAGING_R2_ENDPOINT).href)) {
+      throw new Error('Document storage does not match the reviewed staging target');
+    }
   }
   const options = manifest.kind === "filing" ? { bytes: await readFile(documentPath!), storage: createDocumentStorage() } : {};
   const { client, db } = connectArchive(config);

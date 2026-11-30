@@ -82,6 +82,7 @@ export async function writeReviewedRoster(tx: ArchiveWriter, id: string, record:
   }
   const corrections = await readEditorialCorrections(tx);
   await checkCitationMetadata(tx, record.members.flatMap(row => row.citations), corrections);
+  const tenureCorrections = verifyOnly ? await readEditorialCorrections(tx, id) : corrections;
   for (const member of record.members) {
     const [row] = await tx.select({ tenure: schema.tenures, office: schema.offices, jurisdictionKind: schema.jurisdictions.kind }).from(schema.tenures)
       .innerJoin(schema.offices, eq(schema.offices.id, schema.tenures.officeId)).innerJoin(schema.people, eq(schema.people.id, canonicalPersonId(schema.tenures.personId)))
@@ -95,7 +96,7 @@ export async function writeReviewedRoster(tx: ArchiveWriter, id: string, record:
     const sources = await tx.select({ citation: schema.citations, supports: schema.tenureCitations.supports }).from(schema.tenureCitations)
       .innerJoin(schema.citations, eq(schema.citations.id, schema.tenureCitations.citationId)).where(eq(schema.tenureCitations.tenureId, member.tenureId));
     const tenure = projectCorrections("tenure", { ...row.tenure, startDate: parsePartialDate(row.tenure.startDate), endDate: parsePartialDate(row.tenure.endDate),
-      citations: sources.map(({ citation, supports }): Citation => ({ ...citation, supports, publishedDate: parsePartialDate(citation.publishedDate) })) }, verifyOnly ? [] : corrections);
+      citations: sources.map(({ citation, supports }): Citation => ({ ...citation, supports, publishedDate: parsePartialDate(citation.publishedDate) })) }, tenureCorrections);
     validateTenureEvidence(tenure);
     if (tenure.startDate && tenure.startDate.value > record.verifiedAsOf || tenure.endDate && tenure.endDate.value < record.verifiedAsOf.slice(0, tenure.endDate.value.length)) throw new Error("Tenure does not include the Roster Snapshot date");
   }

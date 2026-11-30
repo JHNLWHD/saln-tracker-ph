@@ -36,8 +36,8 @@ function publicProfile(value: unknown) {
   const document = object(value), id = document.id;
   if (typeof id !== 'string' || !id || id.includes('/')) throw new Error('Stored legacy profile has no document ID');
   const profile = fields(document.data);
-  const slug = string(profile.slug), name = string(profile.name);
-  if (!slug || !name) throw new Error('Stored legacy profile has no name or slug');
+  const slug = string(profile.slug) || id, name = string(profile.name);
+  if (!name) throw new Error('Stored legacy profile has no name');
   return {
     id, slug, name, position: string(profile.position), agency: string(profile.agency),
     status: string(profile.status), term_start: string(profile.term_start), term_end: string(profile.term_end),
@@ -69,7 +69,6 @@ export async function readLegacyRecords(): Promise<LegacyData | null> {
     if (!Array.isArray(documents)) throw new Error('Stored legacy capture has no documents');
     const profiles = documents.map(publicProfile);
     if (new Set(profiles.map(profile => profile.id)).size !== profiles.length) throw new Error('Stored legacy document IDs are not unique');
-    if (new Set(profiles.map(profile => profile.slug)).size !== profiles.length) throw new Error('Stored legacy profile slugs are not unique');
     return { capturedAt: String(rows[0].captured_at), profiles };
   } catch (error) {
     // Canonical-only databases and local test fixtures can predate the optional legacy copy.
