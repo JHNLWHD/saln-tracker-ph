@@ -6,11 +6,21 @@
     "documentCount": 49,
     "salnCount": 129
   },
-  "productionTursoDatabaseUrl": null,
-  "productionPreImportDatabaseDigest": null,
-  "productionR2": null,
-  "stagingTursoHost": null,
-  "stagingR2": null,
+  "productionTursoDatabaseUrl": "libsql://saln-tracker-ph-production-jhoenil.aws-ap-northeast-1.turso.io",
+  "productionPreImportDatabaseDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "productionR2": {
+    "accountId": "305c8300836cad785d975d6a1e425d20",
+    "documentBucket": "saln-tracker-ph-documents-production",
+    "documentJurisdiction": "default",
+    "backupBucket": "saln-tracker-ph-backups-production",
+    "backupJurisdiction": "default"
+  },
+  "stagingTursoHost": "saln-tracker-ph-staging-jhoenil.aws-ap-northeast-1.turso.io",
+  "stagingR2": {
+    "accountId": "305c8300836cad785d975d6a1e425d20",
+    "bucket": "saln-tracker-ph-documents-staging",
+    "jurisdiction": "default"
+  },
   "manifests": [
     "0001-ferdinand-marcos-jr.json",
     "0002-risa-hontiveros.json",
