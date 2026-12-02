@@ -1,4 +1,5 @@
 import { Form, Link, data, useNavigation } from 'react-router';
+import { useEffect, useRef } from 'react';
 import type { Route } from './+types/source-tip';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -38,11 +39,15 @@ export default function SourceTip({ loaderData, actionData }: Route.ComponentPro
   const loading = useNavigation().state !== 'idle';
   const failed = actionData && !actionData.success ? actionData : undefined;
   const values = failed?.values, errors = failed?.errors;
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: 'center' });
+  }, [actionData]);
   return <><Header /><main id="main-content" tabIndex={-1} className="archive-container py-8 space-y-6 max-w-3xl"><h1>Suggest a source</h1>
     <p>Send a source URL and explain what it establishes. A Source Tip stays private until reviewers acquire and assess the evidence.</p>
-    {actionData?.success ? <div role="status"><h2>Source Tip received</h2><p>It is queued for private review. It is not published evidence.</p><Link className="underline text-primary-700" to="/">Return Home</Link></div> : !loaderData.configured && !values ? <EmptyState title="Source Tips are currently unavailable"><p>Please try again later.</p></EmptyState> : <Form method="post" encType="application/x-www-form-urlencoded" className="space-y-5 ph-no-capture" aria-label="Private Source Tip">
-      {failed?.error && <p role="alert" className="archive-field-error">{failed.error}</p>}
-      {errors && Object.keys(errors).length > 0 && <p role="alert">Check the marked fields.</p>}
+    {actionData?.success ? <div ref={resultRef} tabIndex={-1} role="status"><h2>Source Tip received</h2><p>It is queued for private review. It is not published evidence.</p><Link className="underline text-primary-700" to="/">Return Home</Link></div> : !loaderData.configured && !values ? <EmptyState title="Source Tips are currently unavailable"><p>Please try again later.</p></EmptyState> : <Form method="post" encType="application/x-www-form-urlencoded" className="space-y-5 ph-no-capture" aria-label="Private Source Tip">
+      {(failed?.error || errors && Object.keys(errors).length > 0) && <div ref={resultRef} tabIndex={-1} role="alert" className="archive-field-error">{failed?.error || 'Check the marked fields.'}</div>}
       <input type="hidden" name="personHint" value={loaderData.personHint} />
       <div className="sr-only" aria-hidden="true"><label htmlFor="tip-website">Leave this field empty</label><input id="tip-website" name="website" tabIndex={-1} autoComplete="off" /></div>
       <TextField id="tip-url" name="sourceUrl" label="Source URL" type="url" required maxLength={2048} defaultValue={values?.sourceUrl} error={errors && 'sourceUrl' in errors ? errors.sourceUrl : undefined} hint="Link to the source page or document. Do not include access credentials." />

@@ -44,9 +44,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const apiKey = import.meta.env.VITE_PUBLIC_POSTHOG_KEY;
+  if (!apiKey) return <Outlet />;
   return (
     <PostHogProvider
-      apiKey={import.meta.env.VITE_PUBLIC_POSTHOG_KEY}
+      apiKey={apiKey}
       options={{
         api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
         capture_pageview: true,
