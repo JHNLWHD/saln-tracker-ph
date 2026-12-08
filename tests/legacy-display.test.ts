@@ -219,3 +219,35 @@ test('legacy totals and items format fractional-cent and large finite amounts', 
     assert.equal(listing.split(expected).length - 1, 3, 'Directory totals use the same currency text');
   }
 });
+
+test('legacy source links preserve single references and keep unsafe references as text', () => {
+  const profile: LegacyProfile = {
+    id: 'source-fixture', slug: 'source-fixture', name: 'Source fixture', position: null, agency: null,
+    status: null, term_start: null, term_end: null,
+    saln_records: [{ year: 2025, total_assets: 123.45, total_liabilities: 0, net_worth: 123.45,
+      date_filed: null, status: null, source_url: null, source_description: 'Original source description', assets: [], liabilities: [],
+    }],
+  };
+  for (const [reference, clickable] of [
+    ['https://example.org/source.pdf', true],
+    ['http://example.org/source.pdf', true],
+    ['/saln/source.pdf', true],
+    ['https://example.org/source?url=https://example.org/report', true],
+    ['javascript:alert(1)', false],
+    ['data:text/html,unsafe', false],
+    ['//example.org/source.pdf', false],
+    ['https://user:password@example.org/source.pdf', false],
+    ['https://example.org/\\source.pdf', false],
+    ['https://example.org/\nsource.pdf', false],
+    ['not a URL', false],
+  ] as const) {
+    profile.saln_records[0].source_url = reference;
+    const before = structuredClone(profile);
+    const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+    const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1]);
+    assert.deepEqual(hrefs, clickable ? ['/', reference] : ['/'], reference);
+    assert.ok(html.includes(clickable ? '>View source</a>' : '<p>Source reference</p>'), reference);
+    assert.ok(html.includes('Original source description'));
+    assert.deepEqual(profile, before, 'Source link presentation must not change the Legacy Record');
+  }
+});

@@ -114,7 +114,13 @@ async function checkPages(profiles: LegacyProfile[]) {
       assert.deepEqual(totals(entry), [expectedTotals(record)], `${label}: totals by label`);
       const paragraphs = elements(entry, 'p').map(row => text(row.body));
       assert.ok(paragraphs.includes(`Filing date: ${record.date_filed || 'Not recorded'} · Recorded status: ${record.status || 'Not recorded'}`), `${label}: filing details`);
-      assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), record.source_url ? [['View source', record.source_url]] : [], `${label}: source link`);
+      const expectedLinks = record.source_url === 'https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdfhttps://www.abs-cbn.com/news/nation/2025/10/29/all-24-senators-of-20th-congress-release-salns-1343'
+        ? [
+          ['Senate 2019 SALN summary (not evidence for 2025)', 'https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf'],
+          ['ABS-CBN 2025 article (related reporting)', 'https://www.abs-cbn.com/news/nation/2025/10/29/all-24-senators-of-20th-congress-release-salns-1343'],
+        ]
+        : record.source_url ? [['View source', record.source_url]] : [];
+      assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {
         assert.ok(paragraphs.includes(record.source_url), `${label}: source reference`);
         assert.ok(paragraphs.includes(record.source_description || 'No source description recorded'), `${label}: source description`);
