@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import sourceLinkLists from '../../data/legacy-source-links.json';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
 import { FinancialTotals } from './FinancialTotals';
 import { formatAmount } from '../archive/financial';
@@ -20,10 +19,10 @@ function sourceHref(value: string) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? value : undefined; }
   catch { return undefined; }
 }
-const correctedSources = new Map(Object.entries(sourceLinkLists));
 function LegacySourceLinks({ reference }: { reference: string }) {
-  const links = (correctedSources.get(reference) ?? [reference]).map(sourceHref).filter(href => href !== undefined);
-  return links.length ? <>{links.map((href, index) => <p key={href}><a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={href} rel="noreferrer">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
+  // Keep nested query/fragment URLs and schemes after =, : or / inside their URL.
+  const links = reference.split(/\s+(?=https?:\/\/[^\s/?#]+)|(?<![=:/]|[?#]\S*)(?=https?:\/\/[^\s/?#]+)/i).map(sourceHref).filter(href => href !== undefined);
+  return links.length ? <>{links.map((href, index) => <p key={`${index}:${href}`}><a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={href} rel="noreferrer">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
 }
 
 const agencyNames = new Map([['EXECUTIVE', 'Executive Branch'], ['LEGISLATIVE', 'Legislative Branch'], ['CONSTITUTIONAL_COMMISSION', 'Constitutional Commissions'], ['JUDICIARY', 'Judiciary']]);
