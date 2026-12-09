@@ -16,6 +16,7 @@
     "archive:export": "node --import tsx scripts/export-snapshot.ts",
     "archive:capture-legacy": "node --import tsx scripts/legacy-capture.ts",
     "archive:audit-legacy": "node --import tsx scripts/legacy-audit.ts",
+    "archive:import-legacy-source-links": "node --import tsx scripts/import-legacy-source-links.ts",
     "archive:prepare-legacy-copy": "node --import tsx scripts/legacy-copy.ts",
     "archive:source-tip-destination": "node --import tsx scripts/source-tip-destination.ts",
     "build:netlify": "node --import tsx scripts/develop-preflight.ts && npm run build",

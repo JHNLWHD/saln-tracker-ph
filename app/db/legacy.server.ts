@@ -1,4 +1,6 @@
-import { connectArchive } from './client.server';
+import { connectArchive, readArchiveTransaction } from './client.server';
+import type { LegacySourceLinks } from '../archive/legacy-source-links';
+import { attachLegacySourceLinks, readSelectedLegacyCapture } from './legacy-source-links.server';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid stored legacy value');
@@ -54,8 +56,8 @@ function publicProfile(value: unknown) {
     }),
   };
 }
-export type LegacyProfile = ReturnType<typeof publicProfile>;
-export type LegacyRecord = LegacyProfile['saln_records'][number];
+export type LegacyRecord = ReturnType<typeof publicProfile>['saln_records'][number] & { sourceLinks?: LegacySourceLinks | null };
+export type LegacyProfile = Omit<ReturnType<typeof publicProfile>, 'saln_records'> & { saln_records: LegacyRecord[] };
 export type LegacyData = { capturedAt: string; profiles: LegacyProfile[] };
 
 export async function readLegacyRecords(): Promise<LegacyData | null> {
@@ -65,22 +67,34 @@ export async function readLegacyRecords(): Promise<LegacyData | null> {
   }
   if (process.env.ARCHIVE_ENVIRONMENT === 'staging' && process.env.ARCHIVE_ADAPTER !== 'turso') return null;
   if ((process.env.ARCHIVE_ADAPTER ?? 'turso') !== 'turso' || !process.env.TURSO_DATABASE_URL) return null;
-  const { client } = connectArchive({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN });
+  const { client, db } = connectArchive({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN });
   try {
-    // ponytail: read the small preserved collection at once; paginate if its size outgrows the directory.
-    const { rows } = await client.execute('SELECT captured_at, documents_json FROM legacy_firestore_captures ORDER BY captured_at DESC, data_sha256 DESC LIMIT 1');
-    if (!rows.length) return null;
-    const documents: unknown = JSON.parse(String(rows[0].documents_json));
-    if (!Array.isArray(documents)) throw new Error('Stored legacy capture has no documents');
-    // A failed public projection does not remove its preserved raw document.
-    const profiles = documents.flatMap(document => {
-      try { return [publicProfile(document)]; } catch { return []; }
+    return await readArchiveTransaction(db, async tx => {
+      // ponytail: read the small preserved collection at once; paginate if its size outgrows the directory.
+      const capture = await readSelectedLegacyCapture(tx);
+      if (!capture) return null;
+      let documents: unknown, completeCapture = capture.validStorage;
+      try { documents = JSON.parse(capture.documentsJson); }
+      catch (error) {
+        const boundary = capture.documentsJson.indexOf('\u0000');
+        if (boundary < 0) throw error;
+        // Recover the former public projection only; this prefix cannot verify corrections.
+        documents = JSON.parse(capture.documentsJson.slice(0, boundary));
+        completeCapture = false;
+      }
+      if (!Array.isArray(documents)) throw new Error('Stored legacy capture has no documents');
+      // A failed public projection does not remove its preserved raw document.
+      const profiles: LegacyProfile[] = documents.flatMap(document => {
+        try { return [publicProfile(document)]; } catch { return []; }
+      });
+      if (new Set(profiles.map(profile => profile.id)).size !== profiles.length) throw new Error('Stored legacy document IDs are not unique');
+      await attachLegacySourceLinks(tx, capture.dataSha256, profiles, documents, completeCapture);
+      return { capturedAt: capture.capturedAt, profiles };
     });
-    if (new Set(profiles.map(profile => profile.id)).size !== profiles.length) throw new Error('Stored legacy document IDs are not unique');
-    return { capturedAt: String(rows[0].captured_at), profiles };
   } catch (error) {
     // Canonical-only databases and local test fixtures can predate the optional legacy copy.
-    if (error instanceof Error && /no such table: (?:main\.)?legacy_firestore_captures\b/i.test(error.message)) return null;
+    const cause = error instanceof Error ? error.cause ?? error : error;
+    if (cause instanceof Error && /no such table: (?:main\.)?legacy_firestore_captures\b/i.test(cause.message)) return null;
     throw error;
   } finally { client.close(); }
 }

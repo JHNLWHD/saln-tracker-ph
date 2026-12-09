@@ -233,7 +233,44 @@ test('legacy source links preserve single references and keep unsafe references 
     ['http://example.org/source.pdf', true],
     ['/saln/source.pdf', true],
     ['https://example.org/source?url=https://example.org/report', true],
+    ['https://example.org/source#https://example.org/report', true],
+    ['https://archive.example/web/https://example.org/report', true],
+    ['https://archive.example/view;source=https://records.example/statement.pdf', true],
+    ['/view;source=https://records.example/statement.pdf', true],
+    ['https://records.example/replay/target=https://archive.example/filing', true],
+    ['/replay/target=https://archive.example/filing', true],
+    ['/proxy/url=https://source.example/statement.pdf', true],
+    ['https://records.example/glossary/protocol-https://', true],
+    ['https://records.example/search?q=protocol https://', true],
+    ['/glossary/protocol https://', true],
+    ['/glossary/protocol https:///example', true],
+    ['/glossary/protocolhttps:////example/file', true],
+    ['https://records.example/glossary/protocol-https:///example', true],
+    ['https://archive.example/replay/%28 https://records.example/file.pdf%29', true],
+    ['/replay/%28 https://records.example/file.pdf%29', true],
+    ['https://archive.example/search?q=%22 https://records.example/filing%22&format=pdf', true],
+    ['https://records.example/search?q=protocol https://news.example:invalid', true],
+    ['/replay/target%3Dhttps://news.example/report', true],
+    ['https://records.example/replay/target%3dhttps://news.example/report', true],
+    ['https://archive.example/view;source=(https://records.example/statement.pdf);format=pdf', true],
+    ['/view;source=(https://records.example/statement.pdf);format=pdf', true],
+    ['/view;source=%28https://records.example/statement.pdf%29;format=pdf', true],
+    ['https://archive.example/redirect:https://source.example/file.pdf', true],
+    ['/redirect:https://source.example/file.pdf', true],
+    ['/redirect%3Ahttps://source.example/file.pdf', true],
+    ['/proxy/%20https://source.example/file.pdf', true],
+    ['https://archive.example/view;source=%22https://records.example/filing%22;format=pdf', true],
+    ['/view;source=%7b%22url%22:%22https://records.example/filing%22%7d', true],
+    ['https://archive.example/filing\u00a0', true],
+    ['/filing\u00a0', true],
+    // Preserve nested path values across RFC 3986 reserved syntax, raw or encoded.
+    ...Array.from(":/?#[]@!$&'()*+,;=").flatMap(character => [
+      [`https://archive.example/value${character}https://source.example/file.pdf`, true] as const,
+      [`https://archive.example/value%${character.charCodeAt(0).toString(16)}https://source.example/file.pdf`, true] as const,
+    ]),
+    ['/source?url=https://example.org/report', true],
     ['javascript:alert(1)', false],
+    ['javascript:https://example.org/report', false],
     ['data:text/html,unsafe', false],
     ['//example.org/source.pdf', false],
     ['https://user:password@example.org/source.pdf', false],
@@ -244,10 +281,53 @@ test('legacy source links preserve single references and keep unsafe references 
     profile.saln_records[0].source_url = reference;
     const before = structuredClone(profile);
     const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
-    const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1]);
-    assert.deepEqual(hrefs, clickable ? ['/', reference] : ['/'], reference);
+    const entry = html.match(/<section\b[^>]*id="legacy-entry-1"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(entry);
+    const hrefs = [...entry.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1]);
+    const expectedHref = reference.replaceAll('&', '&amp;').replaceAll("'", '&#x27;');
+    assert.deepEqual(hrefs, clickable ? [expectedHref] : [], reference);
     assert.ok(html.includes(clickable ? '>View source</a>' : '<p>Source reference</p>'), reference);
     assert.ok(html.includes('Original source description'));
     assert.deepEqual(profile, before, 'Source link presentation must not change the Legacy Record');
+
+  }
+});
+
+test('explicit source lists keep complete destinations and preserve the original record', () => {
+  const urls = [
+    'https://one.example:8443',
+    'https://archive.example/view;source=(https://bad.example:invalidhttps://records.example/file.pdf)',
+    'https://archive.example/search?json=%09%22 https://inner.example/file%22&format=pdf',
+    'https://[2001:db8::1]/last',
+    'https://archive.example/filing\u00a0',
+    'https://archive.example/path@value?next=https://@nested.example/path',
+    '/encoded%C2%85value',
+    'https://archive.example/filing/\ud83d\ude00',
+  ];
+  const profile: LegacyProfile = {
+    id: 'source-list', slug: 'source-list', name: 'Source list', position: null, agency: null,
+    status: null, term_start: null, term_end: null,
+    saln_records: [{ year: 2025, total_assets: 1, total_liabilities: 0, net_worth: 1,
+      date_filed: null, status: null, source_url: 'https://original.example/joined', source_description: 'Original description', assets: [], liabilities: [],
+      sourceLinks: { urls, issue: 123, reviewedBy: 'Synthetic transcription reviewer', reviewedAt: '2026-12-09' },
+    }],
+  };
+  const before = structuredClone(profile);
+  const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+  const entry = html.match(/<section\b[^>]*id="legacy-entry-1"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+  const hrefs = [...entry.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1].replaceAll('&amp;', '&').replaceAll('&#x27;', "'"));
+  assert.deepEqual(hrefs, [...urls, 'https://github.com/JHNLWHD/saln-tracker-ph/issues/123']);
+  assert.ok(entry.includes('Original tracker data'));
+  assert.ok(entry.includes('Source links corrected'));
+  assert.ok(entry.includes('https://original.example/joined'));
+  assert.ok(entry.includes('Original description'));
+  assert.deepEqual(profile, before);
+  for (const damaged of [null, { ...profile.saln_records[0].sourceLinks!, urls: ['javascript:alert(1)'] }, { ...profile.saln_records[0].sourceLinks!, reviewedAt: '2026-02-30' }]) {
+    const candidate = structuredClone(profile);
+    candidate.saln_records[0].sourceLinks = damaged;
+    const rendered = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile: candidate })));
+    const damagedEntry = rendered.match(/<section\b[^>]*id="legacy-entry-1"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+    assert.ok(!damagedEntry.includes('<a'));
+    assert.ok(damagedEntry.includes('https://original.example/joined'));
   }
 });
