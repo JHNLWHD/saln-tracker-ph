@@ -116,7 +116,13 @@ async function checkPages(profiles: LegacyProfile[]) {
       assert.deepEqual(totals(entry), [expectedTotals(record)], `${label}: totals by label`);
       const paragraphs = elements(entry, 'p').map(row => text(row.body));
       assert.ok(paragraphs.includes(`Filing date: ${record.date_filed || 'Not recorded'} · Recorded status: ${record.status || 'Not recorded'}`), `${label}: filing details`);
-      const expectedLinks = record.source_url ? [['View source', record.source_url]] : [];
+      const issueSources = [
+        'https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf',
+        'https://www.abs-cbn.com/news/nation/2025/10/29/all-24-senators-of-20th-congress-release-salns-1343',
+      ];
+      const expectedLinks = record.source_url === issueSources.join('')
+        ? issueSources.map((href, index) => [`View source ${index + 1}`, href])
+        : record.source_url ? [['View source', record.source_url]] : [];
       assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {
         const originalParagraphs = elements(entry, 'p').map(row => content(row.body));

@@ -2,28 +2,6 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Citation, Constituency, CorrectionChanges, CorrectionTargetType, FinancialSummarySources, Jurisdiction, Office, RosterSnapshot, SourceDocument, Tenure } from "../archive/types";
 
-// Navigation annotations for preserved records never enter the reviewed Archive.
-export const legacySourceLinkCorrections = sqliteTable('legacy_source_link_corrections', {
-  id: text('id').primaryKey(),
-  captureSha256: text('capture_sha256').notNull(),
-  documentId: text('document_id').notNull(),
-  recordIndex: integer('record_index').notNull(),
-  revision: integer('revision').notNull(),
-  previousCorrectionId: text('previous_correction_id').references((): AnySQLiteColumn => legacySourceLinkCorrections.id),
-  rootCorrectionId: text('root_correction_id').notNull().references((): AnySQLiteColumn => legacySourceLinkCorrections.id),
-  canonicalPayload: text('canonical_payload').notNull(),
-  digest: text('digest').notNull(),
-  appliedAt: text('applied_at').notNull(),
-}, t => [
-  uniqueIndex('legacy_source_links_target_revision').on(t.captureSha256, t.documentId, t.recordIndex, t.revision),
-  uniqueIndex('legacy_source_links_predecessor').on(t.previousCorrectionId),
-  check('legacy_source_links_capture', sql`length(${t.captureSha256}) = 64 and ${t.captureSha256} not glob '*[^0-9a-f]*'`),
-  check('legacy_source_links_index', sql`typeof(${t.recordIndex}) = 'integer' and ${t.recordIndex} between 0 and 9007199254740991`),
-  check('legacy_source_links_revision', sql`typeof(${t.revision}) = 'integer' and ${t.revision} <= 9007199254740991 and ((${t.revision} = 1 and ${t.previousCorrectionId} is null) or (${t.revision} > 1 and ${t.previousCorrectionId} is not null and ${t.previousCorrectionId} != ${t.id}))`),
-  check('legacy_source_links_payload', sql`json_valid(${t.canonicalPayload}) and json_type(${t.canonicalPayload}) = 'object'`),
-  check('legacy_source_links_digest', sql`length(${t.digest}) = 64 and ${t.digest} not glob '*[^0-9a-f]*'`),
-]);
-
 export const people = sqliteTable("people", {
   id: text("id").primaryKey(),
   slug: text("slug").notNull().unique(),

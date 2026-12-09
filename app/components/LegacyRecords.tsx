@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
+import sourceLinkLists from '../../data/legacy-source-links.json';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
-import { legacySourceHref, validLegacySourceLinks, legacySourceIssueUrl } from '../archive/legacy-source-links';
 import { FinancialTotals } from './FinancialTotals';
 import { formatAmount } from '../archive/financial';
 import { ArchiveTable, EmptyState, TextField } from './ui/Archive';
@@ -14,15 +14,16 @@ const amount = (value: number | null) => value === null ? 'Not recorded' : forma
 function LegacyTotals({ record }: { record: LegacyRecord }) {
   return <FinancialTotals summary={{ totalAssets: decimalAmount(record.total_assets), totalLiabilities: decimalAmount(record.total_liabilities), declaredNetWorth: decimalAmount(record.net_worth) }} />;
 }
-function LegacySourceLinks({ record }: { record: LegacyRecord }) {
-  const correction = record.sourceLinks;
-  const valid = validLegacySourceLinks(correction);
-  const original = record.source_url && legacySourceHref(record.source_url);
-  const links = correction === undefined ? (original ? [original] : []) : valid ? correction.urls : [];
-  return <>
-    {links.length ? links.map((href, index) => <p key={href}><a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={href} rel="noreferrer">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>) : <p>{correction === undefined ? 'Source reference' : 'Source links unavailable.'}</p>}
-    {valid && <p className="archive-muted text-sm">Original tracker data · Source links corrected · <a className="inline-flex min-h-11 items-center underline" href={legacySourceIssueUrl(correction.issue)} rel="noreferrer">Correction issue #{correction.issue}</a> · {correction.reviewedBy}, {correction.reviewedAt}</p>}
-  </>;
+function sourceHref(value: string) {
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return undefined;
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
+  try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? value : undefined; }
+  catch { return undefined; }
+}
+const correctedSources = new Map(Object.entries(sourceLinkLists));
+function LegacySourceLinks({ reference }: { reference: string }) {
+  const links = (correctedSources.get(reference) ?? [reference]).map(sourceHref).filter(href => href !== undefined);
+  return links.length ? <>{links.map((href, index) => <p key={href}><a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={href} rel="noreferrer">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
 }
 
 const agencyNames = new Map([['EXECUTIVE', 'Executive Branch'], ['LEGISLATIVE', 'Legislative Branch'], ['CONSTITUTIONAL_COMMISSION', 'Constitutional Commissions'], ['JUDICIARY', 'Judiciary']]);
@@ -88,7 +89,7 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       <header><h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2></header>
       <LegacyTotals record={record} />
       <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
-      {record.source_url ? <div className="space-y-1"><LegacySourceLinks record={record} /><p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}
+      {record.source_url ? <div className="space-y-1"><LegacySourceLinks reference={record.source_url} /><p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}
       <details><summary className="cursor-pointer py-2 font-semibold text-primary-700 underline">Recorded items · {record.assets.length} {record.assets.length === 1 ? 'asset' : 'assets'} · {record.liabilities.length} {record.liabilities.length === 1 ? 'liability' : 'liabilities'}</summary>
         <div className="mt-3 space-y-5">
           {record.assets.length ? <ArchiveTable caption="Assets"><thead><tr><th scope="col">Description</th><th scope="col">Value</th><th scope="col">Source note</th></tr></thead><tbody>{record.assets.map((item, index) => <tr key={index}><td>{item.description || 'Not recorded'}</td><td className="tabular-nums">{amount(item.value)}</td><td>{item.source || 'Not recorded'}</td></tr>)}</tbody></ArchiveTable> : <p>No asset items recorded.</p>}
