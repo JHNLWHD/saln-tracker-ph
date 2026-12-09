@@ -19,6 +19,11 @@ function sourceHref(value: string) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? value : undefined; }
   catch { return undefined; }
 }
+function LegacySourceLinks({ reference }: { reference: string }) {
+  // Keep nested query/fragment URLs and schemes after =, : or / inside their URL.
+  const links = reference.split(/\s+(?=https?:\/\/[^\s/?#]+)|(?<![=:/]|[?#]\S*)(?=https?:\/\/[^\s/?#]+)/i).map(sourceHref).filter(href => href !== undefined);
+  return links.length ? <>{links.map((href, index) => <p key={`${index}:${href}`}><a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={href} rel="noreferrer">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
+}
 
 const agencyNames = new Map([['EXECUTIVE', 'Executive Branch'], ['LEGISLATIVE', 'Legislative Branch'], ['CONSTITUTIONAL_COMMISSION', 'Constitutional Commissions'], ['JUDICIARY', 'Judiciary']]);
 const statusNames = new Map([['active', 'Current officials'], ['inactive', 'Former officials']]);
@@ -83,7 +88,7 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       <header><h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2></header>
       <LegacyTotals record={record} />
       <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
-      {record.source_url ? <div className="space-y-1">{sourceHref(record.source_url) ? <a className="inline-flex min-h-11 items-center break-all font-semibold text-primary-700 underline" href={sourceHref(record.source_url)} rel="noreferrer">View source</a> : <p>Source reference</p>}<p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}
+      {record.source_url ? <div className="space-y-1"><LegacySourceLinks reference={record.source_url} /><p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}
       <details><summary className="cursor-pointer py-2 font-semibold text-primary-700 underline">Recorded items · {record.assets.length} {record.assets.length === 1 ? 'asset' : 'assets'} · {record.liabilities.length} {record.liabilities.length === 1 ? 'liability' : 'liabilities'}</summary>
         <div className="mt-3 space-y-5">
           {record.assets.length ? <ArchiveTable caption="Assets"><thead><tr><th scope="col">Description</th><th scope="col">Value</th><th scope="col">Source note</th></tr></thead><tbody>{record.assets.map((item, index) => <tr key={index}><td>{item.description || 'Not recorded'}</td><td className="tabular-nums">{amount(item.value)}</td><td>{item.source || 'Not recorded'}</td></tr>)}</tbody></ArchiveTable> : <p>No asset items recorded.</p>}

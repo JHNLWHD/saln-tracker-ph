@@ -16,6 +16,41 @@ import { closeArchive } from '../app/archive/archive.server';
 import { exportPublicSnapshot } from '../app/archive/snapshot.server';
 import { applyReviewedManifest } from '../app/db/manifests.server';
 import type { LegacyProfile } from '../app/db/legacy.server';
+import baseline from './fixtures/legacy-public-2026-10-18.json';
+
+test('joined source URLs render generically while nested URLs and the original record remain intact', () => {
+  const urls = [
+    'https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf',
+    'https://www.abs-cbn.com/news/nation/2025/10/29/all-24-senators-of-20th-congress-release-salns-1343',
+  ];
+  const profile: LegacyProfile = structuredClone(baseline.profiles[0]);
+  profile.id = profile.slug = 'another-person'; profile.name = 'Another Person';
+  profile.saln_records = [{ ...profile.saln_records[0], year: 1900, source_url: urls.join(''), source_description: 'Original description' }];
+  const render = () => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+  const entry = () => render().match(/<section\b[^>]*id="legacy-entry-1"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+  const cases = [
+    { reference: urls.join(''), expected: urls },
+    { reference: 'https://files.example/report.pdfhttp://news.example/article', expected: ['https://files.example/report.pdf', 'http://news.example/article'] },
+    { reference: 'https://one.example/ahttps://two.example/bhttp://three.example/c', expected: ['https://one.example/a', 'https://two.example/b', 'http://three.example/c'] },
+    { reference: 'https://one.example/ahttps://one.example/a', expected: ['https://one.example/a', 'https://one.example/a'] },
+    { reference: 'HTTPS://ONE.EXAMPLE/report.pdf https://two.example/b', expected: ['HTTPS://ONE.EXAMPLE/report.pdf', 'https://two.example/b'] },
+    { reference: 'https://one.example/a\nhttps://two.example/b', expected: ['https://one.example/a', 'https://two.example/b'] },
+    { reference: 'https://archive.example/?q=https://news.example/report', expected: ['https://archive.example/?q=https://news.example/report'] },
+    { reference: 'https://archive.example/#https://news.example/report', expected: ['https://archive.example/#https://news.example/report'] },
+    { reference: 'https://archive.example/replay/target=https://news.example/report', expected: ['https://archive.example/replay/target=https://news.example/report'] },
+    { reference: 'https://archive.example/proxy/https://news.example/report', expected: ['https://archive.example/proxy/https://news.example/report'] },
+    { reference: 'https://archive.example/glossary/protocol https://', expected: ['https://archive.example/glossary/protocol https://'] },
+    { reference: '/saln/original.pdf', expected: ['/saln/original.pdf'] },
+  ];
+  for (const { reference, expected } of cases) {
+    profile.saln_records[0].source_url = reference;
+    const before = structuredClone(profile), html = entry();
+    assert.deepEqual([...html.matchAll(/href="([^"]+)"[^>]*>(View source[^<]*)<\/a>/g)].map(row => [row[1], row[2]]), expected.map((href, index) => [href, expected.length === 1 ? 'View source' : `View source ${index + 1}`]), reference);
+    assert.ok(html.includes(reference));
+    assert.ok(html.includes('Original description'));
+    assert.deepEqual(profile, before);
+  }
+});
 
 test('legacy profiles without a stored slug keep their document ID routes and neighboring profiles', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-slug-'));

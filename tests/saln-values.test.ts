@@ -31,11 +31,13 @@ const expectedTotals = (record: LegacyRecord) => ({
 
 // Read the rendered semantic elements; CSS classes and layout wrappers may change.
 const elements = (html: string, tag: string) => [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))].map(match => ({ attributes: match[1], body: match[2] }));
-function text(html: string): string {
+function decode(html: string): string {
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'" };
-  return html.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, entity: string) => entities[entity]).trim();
+  return html.replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, entity: string) => entities[entity]);
 }
-const attribute = (attributes: string, name: string) => text(attributes.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? '');
+const content = (html: string) => decode(html.replace(/<[^>]*>/g, ''));
+const text = (html: string) => content(html).trim();
+const attribute = (attributes: string, name: string) => decode(attributes.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? '');
 function totals(html: string) {
   return elements(html, 'dl').map(list => {
     const labels = elements(list.body, 'dt').map(row => text(row.body));
@@ -114,10 +116,18 @@ async function checkPages(profiles: LegacyProfile[]) {
       assert.deepEqual(totals(entry), [expectedTotals(record)], `${label}: totals by label`);
       const paragraphs = elements(entry, 'p').map(row => text(row.body));
       assert.ok(paragraphs.includes(`Filing date: ${record.date_filed || 'Not recorded'} · Recorded status: ${record.status || 'Not recorded'}`), `${label}: filing details`);
-      assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), record.source_url ? [['View source', record.source_url]] : [], `${label}: source link`);
+      const issueSources = [
+        'https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf',
+        'https://www.abs-cbn.com/news/nation/2025/10/29/all-24-senators-of-20th-congress-release-salns-1343',
+      ];
+      const expectedLinks = record.source_url === issueSources.join('')
+        ? issueSources.map((href, index) => [`View source ${index + 1}`, href])
+        : record.source_url ? [['View source', record.source_url]] : [];
+      assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {
-        assert.ok(paragraphs.includes(record.source_url), `${label}: source reference`);
-        assert.ok(paragraphs.includes(record.source_description || 'No source description recorded'), `${label}: source description`);
+        const originalParagraphs = elements(entry, 'p').map(row => content(row.body));
+        assert.ok(originalParagraphs.includes(record.source_url), `${label}: source reference`);
+        assert.ok(originalParagraphs.includes(record.source_description || 'No source description recorded'), `${label}: source description`);
       } else assert.ok(paragraphs.includes('No source link recorded.'), `${label}: missing source`);
       const tables = elements(entry, 'table').map(table => ({
         caption: elements(table.body, 'caption').map(row => text(row.body)),
@@ -151,4 +161,12 @@ test('distinct same-year entries preserve cents, zero, missing and negative amou
     { ...record, year: 2023, total_assets: 0, total_liabilities: null, net_worth: null, assets: [{ description: 'Zero value', value: 0, source: null }], liabilities: [] },
   ] }];
   await withCopiedProfiles(profiles, () => checkPages(profiles));
+});
+
+test('SQL copy and the complete profile oracle preserve boundary whitespace in hrefs and raw source text', async () => {
+  const profile = structuredClone(publicProfiles[0]);
+  profile.id = profile.slug = 'boundary-references';
+  const originalRecord = profile.saln_records[0];
+  profile.saln_records = ['https://source.example/filing ', 'https://source.example/filing\u00a0', 'https://source.example/?a=1&b=2'].map((source_url, index) => ({ ...originalRecord, year: 2025 - index, source_url }));
+  await withCopiedProfiles([profile], () => checkPages([profile]));
 });
