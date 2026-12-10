@@ -55,8 +55,9 @@ test('native directory searches only public identity/office fields and applies r
       const query = new URLSearchParams({ q }).toString();
       assert.equal((await browse(query)).rows[0]?.canonicalName, 'MUÑOZ');
     }
-    // Office and jurisdiction must hold on the same Tenure: Dy's Isabela tenure is House Representative; his Speaker tenure is national.
+    // Office and jurisdiction must hold on the same Tenure: Dy's Isabela Tenure is House Representative; Dy's Speaker Tenure is national.
     assert.equal((await browse('office=office-senator-ph&jurisdiction=jurisdiction-isabela')).total, 0);
+    assert.equal((await browse('office=office-house-speaker-ph')).total, 1);
     assert.equal((await browse('office=office-house-speaker-ph&jurisdiction=jurisdiction-isabela')).total, 0);
     assert.equal((await browse('office=office-house-representative-ph&jurisdiction=jurisdiction-isabela')).total, 1);
     const boundary = { id: 'actual-end', version: 1, kind: 'correction', payload: { review, target: { type: 'tenure', id: 'tenure-marcos-president-2022' }, previousCorrectionId: null, reason: 'Synthetic actual end review', changes: { endDate: { value: '2024', precision: 'year' } }, citations: [{ id: 'end-proof', title: 'Synthetic actual end', url: 'https://example.org/end', publisher: 'Test', type: 'official_record', supports: ['endDate'], publishedDate: null }] } };
@@ -100,7 +101,7 @@ test('native directory searches only public identity/office fields and applies r
     const choices = (await browse()).jurisdictions.map(row => row.id);
     assert.ok(!choices.includes('unrelated-place')); assert.ok(choices.includes('synthetic-region')); assert.ok(choices.includes('synthetic-parent'));
     assert.equal((await browse('jurisdiction=unrelated-place')).total, 0); assert.equal((await browse('q=Unrelated')).total, 0);
-    assert.equal((await browse('q=Synthetic+parent')).total, 0);
+    assert.equal((await browse('q=Synthetic')).total, 0);
     assert.equal((await browse('jurisdiction=synthetic-region')).total, 1);
     assert.equal((await browse('jurisdiction=synthetic-parent')).total, 1);
     assert.equal((await browse('office=office-senator-ph&jurisdiction=synthetic-region')).total, 0);
