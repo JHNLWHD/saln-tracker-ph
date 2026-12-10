@@ -3,8 +3,8 @@ import { and, count, desc, eq, inArray, ne, sql, type SQL, type SQLWrapper } fro
 import type { ArchiveHome, Citation, CorrectionTargetType, RosterSnapshot } from "../archive/types";
 import type { ArchiveReader, ArchiveWriter } from "./client.server";
 import { canonicalJson, missingRows } from "./canonical";
-import { checkCitationMetadata, projectCorrections, readEditorialCorrections } from "./corrections.server";
-import { personIsEligible, tenureIsVerified as publicTenure } from "./eligibility";
+import { checkCitationMetadata, readEditorialCorrections } from "./corrections.server";
+import { effectiveField, personIsEligible, projectCorrections, tenureIsVerified as publicTenure } from "./projection";
 import { canonicalPersonId } from "./identities.server";
 import * as schema from "./schema";
 import { choice, citation, object, parsePartialDate, text, validateTenureEvidence } from "./validation";
@@ -36,16 +36,6 @@ export function validateReviewedRoster(value: unknown): ReviewedRoster {
   });
   if (new Set(members.map(row => row.tenureId)).size !== members.length) throw new Error("Duplicate Roster Tenure");
   return { review: { reviewedAt, reviewedBy: text(review.reviewedBy, "review.reviewedBy") }, scope: choice(root.scope, ["executive", "senate", "speaker", "house", "local"], "scope"), verifiedAsOf, members };
-}
-
-/** A CASE preserves an explicit corrected null; COALESCE would restore the old fact. */
-export function effectiveField<T>(type: CorrectionTargetType, id: SQLWrapper, field: string, original: SQLWrapper): SQL<T> {
-  const path = `$.${field}`;
-  return sql<T>`case when exists (select 1 from ${schema.editorialCorrections}
-    where ${schema.editorialCorrections.targetType} = ${type} and ${schema.editorialCorrections.targetId} = ${id} and json_type(${schema.editorialCorrections.changes}, ${path}) is not null)
-    then (select json_extract(${schema.editorialCorrections.changes}, ${path}) from ${schema.editorialCorrections}
-      where ${schema.editorialCorrections.targetType} = ${type} and ${schema.editorialCorrections.targetId} = ${id} and json_type(${schema.editorialCorrections.changes}, ${path}) is not null
-      order by ${schema.editorialCorrections.revision} desc limit 1) else ${original} end`;
 }
 
 /** Corrected actual boundaries must still contain the historical Snapshot date. */

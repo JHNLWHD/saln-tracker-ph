@@ -8,7 +8,7 @@ import type { TransactionMode } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import type { Citation, CorrectionChanges, CorrectionTargetType } from "../app/archive/types";
 import { connectArchive } from "../app/db/client.server";
-import { personIsEligible } from "../app/db/eligibility";
+import { personIsEligible } from "../app/db/projection";
 import { applyReviewedManifest, validateReviewedManifest, type ReviewedManifest } from "../app/db/manifests.server";
 import { createDbArchive, importReviewedPerson } from "../app/db/people.server";
 import { importReviewedFiling } from "../app/db/filings.server";
@@ -42,13 +42,13 @@ function correction(id: string, type: CorrectionTargetType, targetId: string, ch
     target: { type, id: targetId }, previousCorrectionId, changes, citations: [source(`source-${id}`, supports)],
   } };
 }
-async function setup() {
+async function setup(filed = true) {
   const directory = await mkdtemp(join(tmpdir(), "saln-corrections-"));
   const connection = connectArchive({ url: `file:${join(directory, "archive.db")}` });
   await migrateArchive(connection.db);
   const storage = createLocalDocumentStorage(join(directory, "objects"));
   await applyReviewedManifest(connection.db, person);
-  await applyReviewedManifest(connection.db, filing, { bytes, storage });
+  if (filed) await applyReviewedManifest(connection.db, filing, { bytes, storage });
   return { ...connection, storage, archive: createDbArchive(connection.db), async close() { connection.client.close(); await rm(directory, { recursive: true, force: true }); } };
 }
 
@@ -243,6 +243,19 @@ test("effective disputes control SQL eligibility and document reads while all co
     await applyReviewedManifest(state.db, laterCitation);
     assert.equal((await applyReviewedManifest(state.db, moreEvidence)).status, "unchanged");
     assert.equal((await applyReviewedManifest(state.db, person)).status, "unchanged");
+  } finally { await state.close(); }
+});
+
+test("profile and directory agree that a Tenure cited for the Person only becomes eligible once a correction cites the Office", async () => {
+  const state = await setup(false);
+  const filters = { q: "", office: "", jurisdiction: "", tenure: "" as const, documents: "" as const, year: "", page: 1 };
+  try {
+    await state.db.update(tenureCitations).set({ supports: ["person"] }).where(eq(tenureCitations.tenureId, "tenure"));
+    assert.equal((await state.archive.findPersonBySlug("synthetic"))?.person.eligibility, "unverified");
+    assert.deepEqual((await state.archive.browsePeople(filters)).rows.map(row => row.id), []);
+    await applyReviewedManifest(state.db, correction("office-evidence", "tenure", "tenure", { startDate: { value: "2020", precision: "year" } }, ["person", "office", "startDate"]));
+    assert.equal((await state.archive.findPersonBySlug("synthetic"))?.person.eligibility, "eligible");
+    assert.deepEqual((await state.archive.browsePeople(filters)).rows.map(row => row.id), ["person"]);
   } finally { await state.close(); }
 });
 

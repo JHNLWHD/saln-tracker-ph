@@ -3,7 +3,8 @@ import { choice, date, object, parsePartialDate, text } from "./validation";
 import { inArray } from "drizzle-orm";
 import type { ArchiveReader } from "./client.server";
 import { sourceDocuments } from "./schema";
-import { projectCorrections, readEditorialCorrections } from './corrections.server';
+import { readEditorialCorrections } from './corrections.server';
+import { projectCorrections } from './projection';
 
 export const summaryFields = ["totalAssets", "totalLiabilities", "declaredNetWorth"] as const;
 
