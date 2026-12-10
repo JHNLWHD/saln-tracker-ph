@@ -42,12 +42,12 @@ function correction(id: string, type: CorrectionTargetType, targetId: string, ch
     target: { type, id: targetId }, previousCorrectionId, changes, citations: [source(`source-${id}`, supports)],
   } };
 }
-async function setup(filed = true) {
+async function setup(seed = person, filed = seed === person) {
   const directory = await mkdtemp(join(tmpdir(), "saln-corrections-"));
   const connection = connectArchive({ url: `file:${join(directory, "archive.db")}` });
   await migrateArchive(connection.db);
   const storage = createLocalDocumentStorage(join(directory, "objects"));
-  await applyReviewedManifest(connection.db, person);
+  await applyReviewedManifest(connection.db, seed);
   if (filed) await applyReviewedManifest(connection.db, filing, { bytes, storage });
   return { ...connection, storage, archive: createDbArchive(connection.db), async close() { connection.client.close(); await rm(directory, { recursive: true, force: true }); } };
 }
@@ -246,14 +246,16 @@ test("effective disputes control SQL eligibility and document reads while all co
   } finally { await state.close(); }
 });
 
-test("profile and directory agree that a Tenure cited for the Person only becomes eligible once a correction cites the Office", async () => {
-  const state = await setup(false);
+test("profile and directory agree that a Tenure cited for the Person only becomes eligible once a correction verifies it and cites the Office", async () => {
+  const unverified = structuredClone(person);
+  unverified.payload.tenures[0].verificationStatus = "unverified";
+  unverified.payload.tenures[0].citations = [source("person-only", ["person"])];
+  const state = await setup(unverified);
   const filters = { q: "", office: "", jurisdiction: "", tenure: "" as const, documents: "" as const, year: "", page: 1 };
   try {
-    await state.db.update(tenureCitations).set({ supports: ["person"] }).where(eq(tenureCitations.tenureId, "tenure"));
     assert.equal((await state.archive.findPersonBySlug("synthetic"))?.person.eligibility, "unverified");
     assert.deepEqual((await state.archive.browsePeople(filters)).rows.map(row => row.id), []);
-    await applyReviewedManifest(state.db, correction("office-evidence", "tenure", "tenure", { startDate: { value: "2020", precision: "year" } }, ["person", "office", "startDate"]));
+    await applyReviewedManifest(state.db, correction("verify", "tenure", "tenure", { verificationStatus: "verified" }, ["person", "office", "verificationStatus"]));
     assert.equal((await state.archive.findPersonBySlug("synthetic"))?.person.eligibility, "eligible");
     assert.deepEqual((await state.archive.browsePeople(filters)).rows.map(row => row.id), ["person"]);
   } finally { await state.close(); }

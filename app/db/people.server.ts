@@ -4,7 +4,7 @@ import { readArchiveTransaction, type ArchiveDatabase, type ArchiveReader, type 
 import * as schema from "./schema";
 import { parsePartialDate, validateReviewedPerson, type ReviewedPerson } from "./validation";
 import { missingRows } from "./canonical";
-import { personIsEligible, projectCorrections, projectPersonNames, tenureIsVerified } from "./projection";
+import { isEligiblePerson, personIsEligible, projectCorrections, projectPersonNames, tenureIsVerified } from "./projection";
 import { findPublicSourceDocument, readPublicSourceDocument, sourceDocumentFromRow } from "./filings.server";
 import { checkCitationMetadata, readEditorialCorrections } from "./corrections.server";
 import { checkPersonIdentifiers, findPersonIdentifier, identityLineage, readIdentityMatches } from "./identities.server";
@@ -69,7 +69,7 @@ export async function importReviewedPerson(db: ArchiveDatabase, input: unknown) 
   const record = validateReviewedPerson(input);
   const eligible = await db.transaction(async tx => {
     await writeReviewedPerson(tx, record);
-    return Boolean((await tx.select({ id: schema.people.id }).from(schema.people).where(and(eq(schema.people.id, record.person.id), personIsEligible())).limit(1))[0]);
+    return isEligiblePerson(tx, record.person.id);
   });
   return { personId: record.person.id, eligible };
 }
@@ -112,7 +112,7 @@ export function createDbArchive(db: ArchiveDatabase): Archive {
     };
     record.person = projectPersonNames(record.person, formerPeople.filter(row => row.id !== person.id), names, corrections);
     record.tenures = record.tenures.map(tenure => ({ ...projectCorrections("tenure", tenure, corrections), personId: person.id }));
-    const [eligible] = await db.select({ id: schema.people.id }).from(schema.people).where(and(eq(schema.people.id, person.id), personIsEligible())).limit(1);
+    const eligible = await isEligiblePerson(db, person.id);
     record.person.eligibility = eligible ? "eligible" : record.tenures.some(tenure =>
       tenure.disputedFacts.some(fact => fact === "person" || fact === "office")) ? "disputed" : "unverified";
     if (record.person.eligibility === "eligible") {

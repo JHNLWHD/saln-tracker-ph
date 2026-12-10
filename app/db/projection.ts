@@ -5,9 +5,13 @@ import type { ArchiveReader } from "./client.server";
 import * as schema from "./schema";
 import { canonicalPersonId } from "./identities.server";
 
-export async function requireEligiblePerson(db: ArchiveReader, personId: string) {
+export async function isEligiblePerson(db: ArchiveReader, personId: string) {
   const [person] = await db.select({ id: schema.people.id }).from(schema.people).where(and(eq(schema.people.id, canonicalPersonId(personId)), personIsEligible())).limit(1);
-  if (!person) throw new Error("A Filing requires an Archive-Eligible Person");
+  return Boolean(person);
+}
+
+export async function requireEligiblePerson(db: ArchiveReader, personId: string) {
+  if (!await isEligiblePerson(db, personId)) throw new Error("A Filing requires an Archive-Eligible Person");
 }
 
 /** Correlated with the outer People row; used for directories, imports, and document access. */

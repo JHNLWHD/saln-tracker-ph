@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { and, count, desc, eq, inArray, ne, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import type { ArchiveHome, Citation, CorrectionTargetType, RosterSnapshot } from "../archive/types";
+import { and, count, desc, eq, inArray, ne, sql, type SQLWrapper } from "drizzle-orm";
+import type { ArchiveHome, Citation, RosterSnapshot } from "../archive/types";
 import type { ArchiveReader, ArchiveWriter } from "./client.server";
 import { canonicalJson, missingRows } from "./canonical";
 import { checkCitationMetadata, readEditorialCorrections } from "./corrections.server";
