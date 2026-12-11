@@ -1,17 +1,26 @@
-/** The public projection: Editorial Corrections + Verified Tenure + Archive eligibility, in SQL for queries and JS for already-read rows. */
+/** The public projection: Identity Matches + Editorial Corrections + Verified Tenure + Archive eligibility, in SQL for queries and JS for already-read rows. */
 import { and, eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { Citation, CorrectionTargetType, EditorialCorrection } from "../archive/types";
 import type { ArchiveReader } from "./client.server";
 import * as schema from "./schema";
-import { canonicalPersonId } from "./identities.server";
 
-export async function isEligiblePerson(db: ArchiveReader, personId: string) {
+/** UNION terminates even a corrupt cycle; a cycle has no survivor and fails closed. */
+export function canonicalPersonId(id: SQLWrapper | string) {
+  return sql`(with recursive identity_chain(id) as (
+    select ${id} union select ${schema.identityMatches.toPersonId} from ${schema.identityMatches}
+    join identity_chain on ${schema.identityMatches.fromPersonId} = identity_chain.id
+  ) select id from identity_chain where not exists (
+    select 1 from ${schema.identityMatches} where ${schema.identityMatches.fromPersonId} = identity_chain.id
+  ) limit 1)`;
+}
+
+export async function readPersonEligible(db: ArchiveReader, personId: string) {
   const [person] = await db.select({ id: schema.people.id }).from(schema.people).where(and(eq(schema.people.id, canonicalPersonId(personId)), personIsEligible())).limit(1);
   return Boolean(person);
 }
 
 export async function requireEligiblePerson(db: ArchiveReader, personId: string) {
-  if (!await isEligiblePerson(db, personId)) throw new Error("A Filing requires an Archive-Eligible Person");
+  if (!await readPersonEligible(db, personId)) throw new Error("A Filing requires an Archive-Eligible Person");
 }
 
 /** Correlated with the outer People row; used for directories, imports, and document access. */
@@ -41,14 +50,12 @@ export function tenureIsVerified() {
   `;
 }
 
-/** A CASE preserves an explicit corrected null; COALESCE would restore the old fact. */
+/** Latest correction that sets the field wins, including an explicit null; wrapping in {"v": …} tells "set to null" from "never set". */
 export function effectiveField<T>(type: CorrectionTargetType, id: SQLWrapper, field: string, original: SQLWrapper): SQL<T> {
   const path = `$.${field}`;
-  return sql<T>`case when exists (select 1 from ${schema.editorialCorrections}
-    where ${schema.editorialCorrections.targetType} = ${type} and ${schema.editorialCorrections.targetId} = ${id} and json_type(${schema.editorialCorrections.changes}, ${path}) is not null)
-    then (select json_extract(${schema.editorialCorrections.changes}, ${path}) from ${schema.editorialCorrections}
-      where ${schema.editorialCorrections.targetType} = ${type} and ${schema.editorialCorrections.targetId} = ${id} and json_type(${schema.editorialCorrections.changes}, ${path}) is not null
-      order by ${schema.editorialCorrections.revision} desc limit 1) else ${original} end`;
+  return sql<T>`json_extract(coalesce((select json_object('v', json_extract(${schema.editorialCorrections.changes}, ${path})) from ${schema.editorialCorrections}
+    where ${schema.editorialCorrections.targetType} = ${type} and ${schema.editorialCorrections.targetId} = ${id} and json_type(${schema.editorialCorrections.changes}, ${path}) is not null
+    order by ${schema.editorialCorrections.revision} desc limit 1), json_object('v', ${original})), '$.v')`;
 }
 
 /** Changes affect the public projection only. Original rows and citation support are immutable. */

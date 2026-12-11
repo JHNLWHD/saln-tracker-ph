@@ -7,6 +7,7 @@ import test from "node:test";
 import type { TransactionMode } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import type { Citation, CorrectionChanges, CorrectionTargetType } from "../app/archive/types";
+import { directoryFilters } from "../app/archive/directory";
 import { connectArchive } from "../app/db/client.server";
 import { personIsEligible } from "../app/db/projection";
 import { applyReviewedManifest, validateReviewedManifest, type ReviewedManifest } from "../app/db/manifests.server";
@@ -251,7 +252,7 @@ test("profile and directory agree that a Tenure cited for the Person only become
   unverified.payload.tenures[0].verificationStatus = "unverified";
   unverified.payload.tenures[0].citations = [source("person-only", ["person"])];
   const state = await setup(unverified);
-  const filters = { q: "", office: "", jurisdiction: "", tenure: "" as const, documents: "" as const, year: "", page: 1 };
+  const filters = directoryFilters(new URLSearchParams());
   try {
     assert.equal((await state.archive.findPersonBySlug("synthetic"))?.person.eligibility, "unverified");
     assert.deepEqual((await state.archive.browsePeople(filters)).rows.map(row => row.id), []);
