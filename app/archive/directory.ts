@@ -5,6 +5,9 @@ export const directoryToday = () => dateFormat.format(new Date());
 
 export const searchText = (value: string) => value.normalize('NFC').toLocaleLowerCase('en-PH');
 
+/** People per directory page. */
+export const directoryPageSize = 30;
+
 export function directoryFilters(params: URLSearchParams): DirectoryFilters {
   const allowed = ['q', 'office', 'jurisdiction', 'tenure', 'documents', 'year', 'page'];
   for (const key of params.keys()) if (!allowed.includes(key) || params.getAll(key).length !== 1) throw new Error('Unsupported or repeated directory filter');
