@@ -6,6 +6,8 @@ Preparation only. The remote `develop` branch exists. The stacked PRs have not b
 
 Netlify's deploy settings select production, branch deployments and PR previews. The build does not restrict deploy contexts or branch names. When a non-production deployment explicitly sets `ARCHIVE_ENVIRONMENT=staging`, the build validates the staging targets and credentials below. For the staging `develop` deployment, set each variable for the **develop branch**, with the required build and Functions scopes. The build performs no migration, import, schema initialization, backup or object upload. A successful build does not establish that its runtime database, storage or private queue is configured.
 
+A PR preview that sets no `ARCHIVE_ADAPTER` is built to show the saved public copy in `data/preview/`. Its reviewed views are empty and Source Tips are unavailable, because no private destination is configured there.
+
 Set the variables below through Netlify's UI, CLI or API. Select the `develop` branch value. Include both **Builds** and **Functions** scopes for runtime variables; use all scopes if the plan does not offer individual scopes. Values in `netlify.toml` are available only during the build. They do not configure `process.env` in Functions. A passing build cannot prove runtime configuration. Redeploy after changing runtime variables, then run the checks below without exposing their values.
 
 ## Resource and credential inventory
