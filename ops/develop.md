@@ -1,5 +1,7 @@
 # Isolated develop deployment
 
+> **Status, 2026-12-12:** The redesign was released to `main` on 2026-12-08 (PR #92), and merging to `main` now deploys production. Issues #64 and #65 are closed. The paragraph below records the state before that release; the procedures remain the reference for staging.
+
 Preparation only. The remote `develop` branch exists. The stacked PRs have not been merged. No staging Turso database, R2 bucket, private Source Tips destination or deployed revision is claimed as verified by this PR. Issue #64 stays open until its live criteria pass.
 
 Netlify's deploy settings select production, branch deployments and PR previews. The build does not restrict deploy contexts or branch names. When a non-production deployment explicitly sets `ARCHIVE_ENVIRONMENT=staging`, the build validates the staging targets and credentials below. For the staging `develop` deployment, set each variable for the **develop branch**, with the required build and Functions scopes. The build performs no migration, import, schema initialization, backup or object upload. A successful build does not establish that its runtime database, storage or private queue is configured.

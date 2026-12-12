@@ -1,0 +1,3 @@
+# Publish metadata changes through reviewed manifests
+
+Every public metadata change will be described by a reviewed manifest committed to the public repository, with private Source Tip details omitted. A manifest becomes immutable after reaching production; an Editorial Correction is applied through a new manifest that references the affected record and explains the change. Turso remains the runtime database, and the importer applies those manifests before producing the versioned public metadata and checksum snapshot, providing reproducible history without storing Source Documents in Git or allowing untraceable production edits.

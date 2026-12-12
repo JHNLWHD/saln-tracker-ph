@@ -1,5 +1,7 @@
 # Production cutover
 
+> **Status, 2026-12-12:** The redesign was released to `main` on 2026-12-08 (PR #92), and merging to `main` now deploys production. This guide was written before that release. Its procedures remain the reference, but statements that work is pending, and the `null` values it describes in `data/release/stage-one.json`, are out of date.
+
 Preparation only. Merging this procedure does not deploy production. Production approval and develop acceptance must identify the final release commit. Future Source Document publication and PDF removal remain separate operations; they do not block the as-is legacy copy or its display.
 
 ## Before mutation

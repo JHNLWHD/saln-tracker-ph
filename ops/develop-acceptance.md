@@ -1,6 +1,6 @@
 # Develop acceptance report
 
-Current status: **not accepted**. This PR prepares verification. It does not certify a live deployment or replace user acceptance. Run it after #64 establishes isolated resources.
+Current status: **accepted**. The maintainer accepted develop, and the redesign was released to `main` on 2026-12-08 (PR #92). The table below records results from before that release and was not updated with live evidence. For a later release, use the procedure and gates below again.
 
 `npm run archive:verify-release -- .data/acceptance/report.json` creates an empty temporary **local** SQL database, runs all migrations, imports the 33 ordered metadata manifests once, reconciles fixed counts/digests, resolves eligible profiles and aliases, and requires an unchanged second import and snapshot. It removes its temporary database after verification. It never mutates a remote database. The output file is private, newly created with restrictive permissions and never overwrites an older report.
 
@@ -16,7 +16,7 @@ The fixed [stage-one plan](../data/release/stage-one.json) describes **reviewed 
 
 ## Required evidence
 
-| Gate | Evidence to record | Current result |
+| Gate | Evidence to record | Result before the 2026-12-08 release |
 | --- | --- | --- |
 | Exact release | Deployed SHA, branch URL, Netlify deploy ID; build/typecheck/test results for that SHA | Pending live deployment |
 | Dependencies | Fresh full and production-only audits for the exact lock; every advisory has a current call-path disposition in [the security record](dependency-security.md) | Local update and assessment; repeat before promotion |
