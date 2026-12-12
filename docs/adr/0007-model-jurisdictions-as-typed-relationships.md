@@ -1,0 +1,3 @@
+# Model jurisdictions as typed relationships rather than a rigid tree
+
+Offices and constituencies will reference typed Jurisdictions whose geographic and administrative relationships are represented separately. Philippine cities, legislative districts, party-list constituencies, and multi-member local districts do not fit truthfully into a single region-to-province-to-city hierarchy, and Tenures will retain their actual constituency without invented seat numbers. This adds modeling complexity but prevents navigation and search from encoding false administrative relationships at national scale.

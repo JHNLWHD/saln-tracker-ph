@@ -1,0 +1,3 @@
+# Allow attributable articles to verify tenure
+
+Archive eligibility may be established by a single attributable public article that explicitly identifies the Person as holding an included Elected Office; an official record is preferred but not required, and dates retain only the precision the source supports. When attributable sources conflict, all citations remain visible and the contested claim is marked as a Disputed Fact; an included Office disputed at the identity level cannot serve as the Person's sole eligibility basis until resolved. This favors transparent inclusion of historical records without silently presenting contradictory evidence as verified.
