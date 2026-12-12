@@ -36,14 +36,17 @@ function comparePositions(a: LegacyProfile, b: LegacyProfile) {
   return rank(first) - rank(second) || first.localeCompare(second, 'en-PH');
 }
 
+// Browser-only: profiles Home already loaded, so opening one needs no server request.
+export const rememberedProfiles = new Map<string, LegacyProfile>();
+
 function LegacyRow({ profile }: { profile: LegacyProfile }) {
   const latestYear = Math.max(...profile.saln_records.map(record => record.year));
   const latest = profile.saln_records.filter(record => record.year === latestYear);
   const href = `/official/${encodeURIComponent(profile.id)}`;
   return <article aria-label={profile.name} className="official-row">
-    <header><h3><Link to={href} className="hover:text-ed-navy">{profile.name}</Link></h3><p className="archive-muted mt-1 text-sm">{[profile.position, profile.agency].filter(Boolean).join(' · ')}</p></header>
+    <header><h3><Link to={href} prefetch="intent" className="hover:text-ed-navy">{profile.name}</Link></h3><p className="archive-muted mt-1 text-sm">{[profile.position, profile.agency].filter(Boolean).join(' · ')}</p></header>
     {latest.length ? <div className="space-y-4">{latest.map((record, index) => <div key={index} className="official-row-entry"><p><span className="archive-flag">{record.year}{latest.length > 1 && ` · Entry ${index + 1}`}</span></p><LegacyTotals record={record} row /></div>)}</div> : <p>No SALN entries recorded.</p>}
-    <div className="official-row-meta"><span>{profile.saln_records.length} SALN {profile.saln_records.length === 1 ? 'entry' : 'entries'}</span><Link to={href} className="arrow-link">View all entries<span className="sr-only"> for {profile.name}</span><span aria-hidden="true" >→</span></Link></div>
+    <div className="official-row-meta"><span>{profile.saln_records.length} SALN {profile.saln_records.length === 1 ? 'entry' : 'entries'}</span><Link to={href} prefetch="intent" className="arrow-link">View all entries<span className="sr-only"> for {profile.name}</span><span aria-hidden="true" >→</span></Link></div>
   </article>;
 }
 

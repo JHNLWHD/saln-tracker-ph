@@ -3,7 +3,8 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { getArchive, readLegacyRecords } from '../archive/archive.server';
 import { ArchiveHome } from '../components/ArchiveHome';
-import { LegacyDirectory } from '../components/LegacyRecords';
+import { useEffect } from 'react';
+import { LegacyDirectory, rememberedProfiles } from '../components/LegacyRecords';
 import { redirect } from 'react-router';
 import { searchText } from '../archive/directory';
 
@@ -23,5 +24,6 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { archive: await (await getArchive()).readHome() };
 }
 export default function Home({ loaderData }: Route.ComponentProps) {
+  useEffect(() => { for (const profile of loaderData.legacy?.profiles ?? []) rememberedProfiles.set(profile.id, profile); }, [loaderData.legacy]);
   return <><Header /><main id="main-content" tabIndex={-1}>{loaderData.legacy ? <LegacyDirectory data={loaderData.legacy} query={loaderData.query} /> : <ArchiveHome data={loaderData.archive} />}</main><Footer /></>;
 }

@@ -7,7 +7,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
-import { LegacyDirectory, LegacyPersonProfile } from '../app/components/LegacyRecords';
+import { LegacyDirectory, LegacyPersonProfile, rememberedProfiles } from '../app/components/LegacyRecords';
 import { connectArchive } from '../app/db/client.server';
 import { migrateArchive } from '../scripts/migrate';
 import { legacyCopySchema } from '../scripts/legacy-copy';
@@ -85,6 +85,44 @@ test('legacy profiles without a stored slug keep their document ID routes and ne
   }
 });
 
+test('default profiles are served from the legacy capture without reading reviewed tables', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-only-'));
+  const url = `file:${join(directory, 'archive.db')}`, { client } = connectArchive({ url });
+  const previous = { ARCHIVE_ADAPTER: process.env.ARCHIVE_ADAPTER, TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL, TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN };
+  const documents = [{ id: 'only-legacy', path: 'officials/only-legacy', data: typedFirestoreValue({ name: 'Only Legacy', slug: 'only-slug', saln_records: [] }) }];
+  try {
+    // No migrations: the reviewed tables do not exist, so any reviewed read would throw.
+    await client.executeMultiple(legacyCopySchema.join(';'));
+    await client.execute({ sql: 'INSERT INTO legacy_firestore_captures VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['a'.repeat(64), 'saln-tracker-ph', 'public_reader', '2026-10-18T00:00:00.000Z', documents.length, '{}', JSON.stringify(documents)] });
+    Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
+    const { loader: person } = await import('../app/routes/official.$slug');
+    const args = (slug: string, query = '') => routeArgs({ request: new Request(`http://localhost/official/${slug}${query}`), params: { slug }, context: {} }, '/official/:slug');
+    assert.equal((await person(args('only-legacy'))).legacy?.id, 'only-legacy');
+    await assert.rejects(person(args('only-slug', '?from=bookmark')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/only-legacy?from=bookmark');
+  } finally {
+    await closeArchive(); client.close();
+    for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a profile opened from Home is reused in the browser, and anything else asks the server', async () => {
+  const { clientLoader } = await import('../app/routes/official.$slug');
+  const { default: Home } = await import('../app/routes/home');
+  const profile = { id: 'remembered', slug: 'remembered', name: 'Remembered', saln_records: [] } as unknown as LegacyProfile;
+  const fromServer = { person: 'from server' };
+  const run = (slug: string, query: string, serverLoader: () => Promise<unknown>) => clientLoader({ params: { slug }, request: new Request(`http://localhost/official/${slug}${query}`), serverLoader, context: {} } as never);
+  const never = async () => { throw new Error('serverLoader must not be called'); };
+  try {
+    renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(Home, { loaderData: { query: '', legacy: { profiles: [profile] } } } as never)));
+    assert.equal(rememberedProfiles.size, 0, 'Server rendering must not store profiles');
+    rememberedProfiles.set(profile.id, profile);
+    assert.deepEqual(await run('remembered', '', never), { legacy: profile });
+    assert.equal(await run('remembered', '?view=reviewed', async () => fromServer), fromServer);
+    assert.equal(await run('unknown', '', async () => fromServer), fromServer);
+  } finally { rememberedProfiles.clear(); }
+});
+
 test('unusable legacy public profiles stay isolated while the complete raw capture remains intact', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-isolation-'));
   const url = `file:${join(directory, 'archive.db')}`, { client, db } = connectArchive({ url });
@@ -158,7 +196,7 @@ test('home, directory and profile expose every migrated record without promoting
     await migrateArchive(db);
     await applyReviewedManifest(db, { id: 'identities-legacy-display-test', version: 1, kind: 'identities', payload: {
       review: { reviewedAt: '2026-10-03', reviewedBy: 'Test review' },
-      legacyPeople: [{ person: { id: 'person-canonical', slug: 'canonical-person', canonicalName: 'Canonical Test Name', nameVariants: [] }, identifiers: [], slugs: ['legacy-person', 'short-slug'], sourceUrl: 'https://example.org/legacy-person' }], matches: [], documents: [],
+      legacyPeople: [{ person: { id: 'person-canonical', slug: 'canonical-person', canonicalName: 'Canonical Test Name', nameVariants: [] }, identifiers: [], slugs: ['legacy-person', 'short-slug', 'former-identifier'], sourceUrl: 'https://example.org/legacy-person' }], matches: [], documents: [],
     } });
     const before = await exportPublicSnapshot(db);
     for (const sql of legacyCopySchema) await client.execute(sql);
@@ -193,6 +231,7 @@ test('home, directory and profile expose every migrated record without promoting
     assert.ok(metadata.some(tag => 'content' in tag && tag.content?.includes('SALN entries')));
     assert.ok(!metadata.some(tag => 'content' in tag && /Archive|Source Documents|Original tracker data/.test(tag.content ?? '')));
     await assert.rejects(person({ ...args('/official/short-slug?source=legacy'), params: { slug: 'short-slug' } }), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/legacy-person?source=legacy');
+    await assert.rejects(person({ ...args('/official/former-identifier'), params: { slug: 'former-identifier' } }), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/legacy-person', 'A former identifier known only to the reviewed Person must reach its Legacy Record');
     await assert.rejects(person({ ...args('/official/canonical-person'), params: { slug: 'canonical-person' } }), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/legacy-person');
     const render = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, child));
     const listingHtml = render(createElement(LegacyDirectory, { data: legacy }));
