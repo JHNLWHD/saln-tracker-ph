@@ -1,14 +1,15 @@
 import { Link } from 'react-router';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { PageMasthead } from '../components/layout/PageMasthead';
 
 export function meta() {
   return [{ title: 'About | SALN Tracker PH' }, { name: 'description', content: 'Learn about SALNs, declared totals and the sources behind SALN Tracker PH.' }];
 }
 export default function About() {
-  return <><Header /><main id="main-content" tabIndex={-1} className="archive-container max-w-3xl py-8 space-y-8">
-    <h1>About SALN Tracker PH</h1>
-    <p>SALN Tracker PH makes it easier to find the Statements of Assets, Liabilities and Net Worth of public officials in the Philippines.</p>
+  return <><Header /><main id="main-content" tabIndex={-1}>
+    <PageMasthead title="About SALN Tracker PH" lede="SALN Tracker PH makes it easier to find the Statements of Assets, Liabilities and Net Worth of public officials in the Philippines." />
+    <div className="archive-container py-8 md:py-10"><div className="max-w-3xl space-y-8">
     <section className="space-y-3"><h2>What is a SALN?</h2>
       <p>A Statement of Assets, Liabilities and Net Worth (SALN) records a person's declared assets, liabilities and net worth for a reporting period.</p>
       <p>The figures on this site reflect those declarations. They are not an independent assessment of an official's wealth.</p>
@@ -28,5 +29,6 @@ export default function About() {
       <p>Found a missing document or an error? Send a source URL and a short explanation. Submissions and optional contact details stay private while the source is checked.</p>
       <Link className="text-ed-navy underline" to="/source-tip">Suggest a source</Link>
     </section>
+    </div></div>
   </main><Footer /></>;
 }

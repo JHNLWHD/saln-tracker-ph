@@ -3,6 +3,7 @@ import type { Citation, CorrectionChanges, CorrectionTargetType, PartialDate, Pe
 import { ArchiveTable, EmptyState } from './ui/Archive';
 import { FinancialSummary, SummarySourceLinks } from './FinancialSummary';
 import { formatAmount, latestSummaryCandidates } from '../archive/financial';
+import { PageMasthead } from './layout/PageMasthead';
 
 const assumptionLabels: Record<Tenure['assumptionMethod'], string> = {
   election: 'Election',
@@ -107,11 +108,10 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
   const latest = latestSummaryCandidates(timeline.map(({ summary, filing }) => ({ summary, reportingDate: filing.reportingDate })));
 
   return (
-    <article className="space-y-8">
-      <header className="space-y-3 border-b border-ed-rule pb-6">
-        <p className="archive-label">Person</p>
-        <h1>{person.canonicalName}</h1>
-        <p className="archive-muted">{[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')}</p>
+    <>
+      <PageMasthead title={person.canonicalName} lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')} />
+      <article className="archive-container space-y-8 py-8 md:py-10">
+      <div className="space-y-3">
         {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-latest-totals`} className="archive-card space-y-4">
           <div><h2 id={`${id}-latest-totals`} className="text-lg">Latest declared totals</h2>
             {latest.length === 1 && <p className="archive-muted mt-1 text-sm">Reporting Date: <EvidenceDate date={latest[0].reportingDate} /></p>}
@@ -131,7 +131,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
         {includedTenures.some(({ tenure }) => tenure.endDate !== null && !memberships.some(member => member.tenureId === tenure.id)) && <div><h2 className="text-lg">Other included Tenures</h2><ul>{includedTenures.filter(({ tenure }) => tenure.endDate !== null && !memberships.some(member => member.tenureId === tenure.id)).map(({ tenure, office }) => <li key={tenure.id}>{office.name} · End date: <EvidenceDate date={tenure.endDate} /></li>)}</ul></div>}
         {includedTenures.some(({ tenure }) => tenure.endDate === null && !memberships.some(member => member.tenureId === tenure.id)) && <p className="archive-muted text-sm">An unknown actual end does not establish current officeholding. See the Tenure evidence below.</p>}
         </div></details>
-      </header>
+      </div>
 
       {person.eligibility !== 'eligible' && (
         <aside className="archive-notice" aria-labelledby={`${id}-scope`}>
@@ -294,6 +294,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           </ol>
         </section>
       )}
-    </article>
+      </article>
+    </>
   );
 }

@@ -6,15 +6,27 @@ import tailwindcss from 'tailwindcss';
 import tailwindConfig from '../tailwind.config';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router';
+import { register } from 'node:module';
+import { StaticRouter, StaticRouterProvider, createStaticHandler, createStaticRouter } from 'react-router';
 import { Header } from '../app/components/layout/Header';
 import About from '../app/routes/about';
 import { Footer } from '../app/components/layout/Footer';
+import { LegacyDirectory, LegacyPersonProfile } from '../app/components/LegacyRecords';
+import { ArchiveHome } from '../app/components/ArchiveHome';
 import { ArchiveTable, EvidenceRow, EmptyState, TextField } from '../app/components/ui/Archive';
 import { Button } from '../app/components/ui/Button';
 import { CollapsibleSection } from '../app/components/ui/CollapsibleSection';
 import { Hashtags } from '../app/components/ui/Hashtags';
 import { colors } from '../app/design/tokens';
+import Resources from '../app/routes/resources';
+import SourceTip from '../app/routes/source-tip';
+import DesignSystem from '../app/routes/design';
+import People, { ErrorBoundary as PeopleError } from '../app/routes/people';
+import { PersonProfile } from '../app/components/PersonProfile';
+
+// root.tsx imports its stylesheet as a URL, which Node cannot load; stand in an empty module for CSS.
+register('data:text/javascript,' + encodeURIComponent("export async function load(url, context, next) { return /\\.css(\\?|$)/.test(url) ? { format: 'module', source: 'export default \"\"', shortCircuit: true } : next(url, context); }"));
+const { ErrorBoundary: RootError } = await import('../app/root');
 
 const render = (element: ReturnType<typeof h>) => renderToStaticMarkup(element);
 
@@ -120,4 +132,67 @@ test('loading prevents repeat actions and collapsed content uses native keyboard
   assert.match(disclosure, /^<details[^>]*><summary>/);
   assert.doesNotMatch(disclosure, /<details[^>]* open/);
   assert.match(render(h(CollapsibleSection, { title: 'Senate', count: 24, defaultExpanded: true, children: 'People' })), /<details[^>]* open=""/);
+});
+
+/** Renders a route component or error boundary inside a real static data router, as the server does. */
+async function routed(route: { Component?: () => ReturnType<typeof h>; ErrorBoundary?: () => ReturnType<typeof h>; loader?: () => never }) {
+  const routes = [{ path: '/', ...route }];
+  const context = await createStaticHandler(routes).query(new Request('http://localhost/'));
+  assert.ok(!(context instanceof Response));
+  return render(h(StaticRouterProvider, { router: createStaticRouter(routes, context), context, hydrate: false }));
+}
+
+test('every page opens with one masthead holding its only h1, with no eyebrow label', async () => {
+  const profile = { id: 'a', slug: 'a', name: 'A Person', position: 'Senator', agency: 'LEGISLATIVE', status: 'active', term_start: null, term_end: null, saln_records: [{ year: 2024, total_assets: 2, total_liabilities: null, net_worth: 1, date_filed: null, status: null, source_url: null, source_description: null, assets: [], liabilities: [] }] };
+  const record = {
+    person: { id: 'p', slug: 'p', canonicalName: 'Sample Person', nameVariants: [], legacySlugs: [], eligibility: 'eligible' as const },
+    offices: [], tenures: [], constituencies: [], jurisdictions: [], electoralTerms: [], filings: [], sourceDocuments: [], financialSummaries: [],
+  };
+  const directory = { rows: [], total: 0, page: 1, pageSize: 20, offices: [], jurisdictions: [] };
+  const filters = { q: '', office: '', jurisdiction: '', tenure: '' as const, documents: '' as const, year: '', page: 1 };
+  const reject = (status: number) => () => { throw new Response('', { status }); };
+  const page = (element: ReturnType<typeof h>) => render(h(StaticRouter, { location: '/' }, element));
+  const pages = {
+    directory: page(h(LegacyDirectory, { data: { capturedAt: '', profiles: [profile] } })),
+    profile: page(h(LegacyPersonProfile, { profile })),
+    home: page(h(ArchiveHome, { data: { rosters: [], recentlyAdded: [] } })),
+    about: page(h(About)),
+    resources: page(h(Resources)),
+    design: page(h(DesignSystem)),
+    person: page(h('main', null, h(PersonProfile, { record }))),
+    rootError: page(h(RootError, { error: { status: 404, statusText: 'Not Found', internal: true, data: '' } } as never)),
+    people: await routed({ Component: () => h(People, { loaderData: { filters, directory } } as never) }),
+    sourceTip: await routed({ Component: () => h(SourceTip, { loaderData: { configured: true, personHint: '' }, actionData: undefined } as never) }),
+    peopleInvalid: await routed({ loader: reject(400), ErrorBoundary: PeopleError }),
+    peopleUnavailable: await routed({ loader: reject(500), ErrorBoundary: PeopleError }),
+  };
+  // The Design page shows example mastheads whose title is a p, so only it has them; all else has none.
+  const exampleTitles: Record<string, number> = { design: 2 };
+  for (const [name, page] of Object.entries(pages)) {
+    const html = page.replace(/^[\s\S]*?<main[^>]*>|<\/main>[\s\S]*$/g, '');
+    assert.ok(html.startsWith('<header class="page-masthead'), `${name}: opens with the masthead`);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, name);
+    assert.doesNotMatch(html, /<h1 [^>]*class/, `${name}: the masthead styles its h1 by selector`);
+    assert.equal((html.match(/<h1>/g) ?? []).length, 1, `${name}: the h1 has no attributes`);
+    assert.equal((html.match(/<header class="page-masthead[^"]*"><div class="archive-container"><p class="page-masthead-title"/g) ?? []).length, exampleTitles[name] ?? 0, `${name}: example masthead titles`);
+    assert.doesNotMatch(html, />(SALN Tracker PH|Person)<\/p>/, `${name}: no eyebrow label`);
+  }
+  assert.match(pages.directory, /page-masthead-hero[\s\S]*<form[\s\S]*<\/header>\s*<div class="archive-container[^"]*"><p[^>]*role="status"/);
+  assert.match(pages.home, /page-masthead-hero/);
+  assert.match(pages.profile, /page-masthead(?!-)[\s\S]*All profiles[\s\S]*<dt>SALN entries<\/dt><dd>1<\/dd>[\s\S]*<dt>Term start<\/dt><dd>Not recorded<\/dd>/);
+  assert.match(page(h(LegacyPersonProfile, { profile: { ...profile, saln_records: [] } })), /<p class="pt-8 md:pt-10">No SALN entries recorded\.<\/p>/, 'a profile without entries says so');
+  assert.doesNotMatch(pages.profile, /Office details/, 'term and status details are shown directly');
+});
+
+test('the hero masthead title is white and focus on the blue band is white', async () => {
+  const stylesheet = new URL('../app/app.css', import.meta.url);
+  const css = await postcss([tailwindcss(tailwindConfig)]).process(await readFile(stylesheet, 'utf8'), { from: stylesheet.pathname });
+  const declared = (selector: string, prop: string) => {
+    let value: string | undefined;
+    css.root.walkRules(rule => { if (rule.selectors.includes(selector)) rule.walkDecls(prop, declaration => { value = declaration.value; }); });
+    return value;
+  };
+  assert.match(declared('.page-masthead-hero h1', 'color') ?? '', /^rgb\(255 255 255/);
+  assert.equal(declared('.on-navy :focus-visible', 'outline-color'), colors.paper);
+  assert.equal(colors.paper, '#ffffff');
 });
