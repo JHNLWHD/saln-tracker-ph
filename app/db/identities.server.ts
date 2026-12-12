@@ -1,20 +1,10 @@
-import { and, eq, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import type { IdentityMatch } from "../archive/types";
 import type { ArchiveReader, ArchiveWriter } from "./client.server";
 import { missingRows } from "./canonical";
 import type { ReviewedIdentities } from "./identity-validation";
 import * as schema from "./schema";
 import { checkCitationMetadata, readEditorialCorrections } from "./corrections.server";
-
-/** UNION terminates even a corrupt cycle; a cycle has no survivor and fails closed. */
-export function canonicalPersonId(id: SQLWrapper | string) {
-  return sql`(with recursive identity_chain(id) as (
-    select ${id} union select ${schema.identityMatches.toPersonId} from ${schema.identityMatches}
-    join identity_chain on ${schema.identityMatches.fromPersonId} = identity_chain.id
-  ) select id from identity_chain where not exists (
-    select 1 from ${schema.identityMatches} where ${schema.identityMatches.fromPersonId} = identity_chain.id
-  ) limit 1)`;
-}
 
 export async function readIdentityMatches(db: ArchiveReader): Promise<IdentityMatch[]> {
   return db.select({ id: schema.identityMatches.id, fromPersonId: schema.identityMatches.fromPersonId, toPersonId: schema.identityMatches.toPersonId,

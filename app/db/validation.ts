@@ -87,13 +87,6 @@ export interface ReviewedPerson {
   tenures: Tenure[];
 }
 
-export function hasEligibleTenure(record: Pick<PersonRecord, "offices" | "tenures">): boolean {
-  return record.tenures.some(tenure => tenure.verificationStatus !== "unverified" &&
-    !tenure.disputedFacts.some(fact => fact === "person" || fact === "office") &&
-    tenure.citations.some(source => source.supports.includes("person") && source.supports.includes("office")) &&
-    record.offices.some(office => office.id === tenure.officeId && office.kind === "elected" && office.included));
-}
-
 export function validateReviewedPerson(value: unknown): ReviewedPerson {
   const root = object(value, ["review", "person", "offices", "jurisdictions", "jurisdictionRelationships", "constituencies", "electoralTerms", "tenures"], "record");
   const review = object(root.review, ["reviewedAt", "reviewedBy"], "review");

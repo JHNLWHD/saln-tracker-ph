@@ -1,9 +1,10 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { Citation, CorrectionTargetType, DeclaredFinancialSummary, EditorialCorrection, Filing, Person, SecondaryReport, SourceDocument, Tenure } from "../archive/types";
+import type { Citation, DeclaredFinancialSummary, EditorialCorrection, Filing, Person, SecondaryReport, SourceDocument, Tenure } from "../archive/types";
 import type { ArchiveReader, ArchiveWriter } from "./client.server";
 import { canonicalJson } from "./canonical";
 import type { ReviewedCorrection } from "./correction-validation";
 import { validateReviewedFiling } from "./filing-validation";
+import { projectCorrections } from "./projection";
 import * as schema from "./schema";
 import { parsePartialDate, validateReviewedPerson, validateTenureEvidence } from "./validation";
 import { checkSummarySources, validateReviewedReport, validateSummary } from "./transcription-validation";
@@ -18,25 +19,6 @@ export async function readEditorialCorrections(db: ArchiveReader, beforeApplicat
       where rowid < (select rowid from ${schema.manifestApplications} where ${schema.manifestApplications.id} = ${beforeApplicationId}))`)
     .orderBy(schema.editorialCorrections.targetType, schema.editorialCorrections.targetId, schema.editorialCorrections.revision);
   return rows.map(({ targetType, targetId, ...row }) => ({ ...row, target: { type: targetType, id: targetId } }));
-}
-
-/** Changes affect the public projection only. Original rows and citation support are immutable. */
-export function projectCorrections<T extends { id: string; citations?: Citation[] }>(type: CorrectionTargetType, record: T, history: EditorialCorrection[]): T {
-  const corrections = history.filter(row => row.target.type === type && row.target.id === record.id).sort((a, b) => a.revision - b.revision);
-  let result = { ...record };
-  for (const correction of corrections) {
-    result = { ...result, ...correction.changes };
-    if (type === 'financial_summary' || type === 'secondary_report') result = { ...result, reviewedAt: correction.reviewedAt };
-  }
-  if (type === "tenure" && record.citations) {
-    const sources = new Map<string, Citation>();
-    for (const source of [...record.citations, ...corrections.flatMap(row => row.citations)]) {
-      const existing = sources.get(source.id);
-      sources.set(source.id, { ...source, supports: [...new Set([...(existing?.supports ?? []), ...source.supports])].sort() });
-    }
-    result = { ...result, citations: [...sources.values()] };
-  }
-  return result;
 }
 
 type Target =

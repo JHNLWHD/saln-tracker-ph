@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { readArchiveTransaction, type ArchiveDatabase } from "../db/client.server";
-import { projectCorrections, readEditorialCorrections } from "../db/corrections.server";
-import { personIsEligible } from "../db/eligibility";
+import { readEditorialCorrections } from "../db/corrections.server";
+import { personIsEligible, projectCorrections, projectPersonNames } from "../db/projection";
 import { identityLineage, readIdentityMatches, resolveIdentity } from "../db/identities.server";
 import * as schema from "../db/schema";
 import { parsePartialDate } from "../db/validation";
@@ -28,14 +28,7 @@ async function readSnapshotData(db: ArchiveDatabase) {
       .from(schema.people).where(inArray(schema.people.id, lineageIds)).orderBy(schema.people.id);
     const names = await tx.select({ personId: schema.personNames.personId, value: schema.personNames.value })
       .from(schema.personNames).where(inArray(schema.personNames.personId, lineageIds)).orderBy(schema.personNames.personId, schema.personNames.value);
-    const projectedPeople = personRows.map(person => {
-      const projected = projectCorrections("person", { ...person, nameVariants: names.filter(name => name.personId === person.id).map(name => name.value) }, corrections);
-      const formerNames = formerPeople.filter(row => row.id !== person.id && resolveIdentity(row.id, matches) === person.id).flatMap(row => {
-        const former = projectCorrections("person", { ...row, nameVariants: names.filter(name => name.personId === row.id).map(name => name.value) }, corrections);
-        return [row.canonicalName, former.canonicalName, ...former.nameVariants];
-      });
-      return { ...projected, nameVariants: [...new Set([...projected.nameVariants, ...formerNames])].filter(name => name !== projected.canonicalName) };
-    });
+    const projectedPeople = personRows.map(person => projectPersonNames(person, formerPeople.filter(row => row.id !== person.id && resolveIdentity(row.id, matches) === person.id), names, corrections));
     const people = projectedPeople.map(({ nameVariants, ...person }) => person);
     const personNames = projectedPeople.flatMap(person => [...person.nameVariants].sort().map(value => ({ personId: person.id, value })));
     const tenureRows = (await tx.select({

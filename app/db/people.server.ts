@@ -2,11 +2,11 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Archive, Citation, PersonRecord } from "../archive/types";
 import { readArchiveTransaction, type ArchiveDatabase, type ArchiveReader, type ArchiveWriter } from "./client.server";
 import * as schema from "./schema";
-import { hasEligibleTenure, parsePartialDate, validateReviewedPerson, type ReviewedPerson } from "./validation";
+import { parsePartialDate, validateReviewedPerson, type ReviewedPerson } from "./validation";
 import { missingRows } from "./canonical";
-import { personIsEligible, tenureIsVerified } from "./eligibility";
+import { readPersonEligible, personIsEligible, projectCorrections, projectPersonNames, tenureIsVerified } from "./projection";
 import { findPublicSourceDocument, readPublicSourceDocument, sourceDocumentFromRow } from "./filings.server";
-import { checkCitationMetadata, projectCorrections, readEditorialCorrections } from "./corrections.server";
+import { checkCitationMetadata, readEditorialCorrections } from "./corrections.server";
 import { checkPersonIdentifiers, findPersonIdentifier, identityLineage, readIdentityMatches } from "./identities.server";
 import { isLatestRosterSnapshot, readArchiveHome, tenureCoversRosterDate } from "./rosters.server";
 import { readFinancialSummaries, readSecondaryReports, withTranscriptionLevels } from "./transcriptions.server";
@@ -67,8 +67,11 @@ export async function writeReviewedPerson(tx: ArchiveWriter, record: ReviewedPer
 
 export async function importReviewedPerson(db: ArchiveDatabase, input: unknown) {
   const record = validateReviewedPerson(input);
-  await db.transaction(tx => writeReviewedPerson(tx, record));
-  return { personId: record.person.id, eligible: hasEligibleTenure(record) };
+  const eligible = await db.transaction(async tx => {
+    await writeReviewedPerson(tx, record);
+    return readPersonEligible(tx, record.person.id);
+  });
+  return { personId: record.person.id, eligible };
 }
 
 export function createDbArchive(db: ArchiveDatabase): Archive {
@@ -107,14 +110,10 @@ export function createDbArchive(db: ArchiveDatabase): Archive {
       filings: [], sourceDocuments: [], financialSummaries: [],
       identityMatches: matches.filter(row => lineage.includes(row.fromPersonId)),
     };
-    record.person = projectCorrections("person", record.person, corrections);
-    const formerNames = formerPeople.filter(row => row.id !== person.id).flatMap(row => {
-      const projected = projectCorrections("person", { ...row, nameVariants: names.filter(name => name.personId === row.id).map(name => name.value) }, corrections);
-      return [row.canonicalName, projected.canonicalName, ...projected.nameVariants];
-    });
-    record.person.nameVariants = [...new Set([...record.person.nameVariants, ...formerNames])].filter(name => name !== record.person.canonicalName).sort();
+    record.person = projectPersonNames(record.person, formerPeople.filter(row => row.id !== person.id), names, corrections);
     record.tenures = record.tenures.map(tenure => ({ ...projectCorrections("tenure", tenure, corrections), personId: person.id }));
-    record.person.eligibility = hasEligibleTenure(record) ? "eligible" : record.tenures.some(tenure =>
+    const eligible = await readPersonEligible(db, person.id);
+    record.person.eligibility = eligible ? "eligible" : record.tenures.some(tenure =>
       tenure.disputedFacts.some(fact => fact === "person" || fact === "office")) ? "disputed" : "unverified";
     if (record.person.eligibility === "eligible") {
       const [filingRows, documentRows] = await Promise.all([

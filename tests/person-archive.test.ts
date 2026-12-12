@@ -9,7 +9,7 @@ import { connectArchive } from "../app/db/client.server";
 import { writeDatabaseConfig } from "../app/db/cli";
 import { createDbArchive, importReviewedPerson } from "../app/db/people.server";
 import { people, personNames, tenureCitations } from "../app/db/schema";
-import { hasEligibleTenure, parsePartialDate, validateReviewedPerson, type ReviewedPerson } from "../app/db/validation";
+import { parsePartialDate, validateReviewedPerson, type ReviewedPerson } from "../app/db/validation";
 import { migrateArchive, rollbackArchive } from "../scripts/migrate";
 
 function reviewedPerson(id = "person-1"): ReviewedPerson {
@@ -73,8 +73,7 @@ test("date disputes retain citations and eligibility; sole identity or Office di
       input.tenures[0].verificationStatus = "disputed";
       input.tenures[0].disputedFacts = [fact];
       input.tenures[0].citations.push({ ...input.tenures[0].citations[0], id: `conflicting-${fact}`, title: "Conflicting test source", url: "https://example.org/conflicting" });
-      assert.equal(hasEligibleTenure(validateReviewedPerson(input)), fact === "startDate");
-      await importReviewedPerson(db, input);
+      assert.equal((await importReviewedPerson(db, input)).eligible, { startDate: true, person: false, office: false }[fact]);
     }
     const archive = createDbArchive(db);
     assert.deepEqual((await archive.listPeople()).map(record => record.person.id), ["disputed-startdate"]);

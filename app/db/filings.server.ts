@@ -3,14 +3,13 @@ import { and, eq, sql } from "drizzle-orm";
 import type { SourceDocument } from "../archive/types";
 import { documentStorageKey, type DocumentStorage } from "../storage/objects.server";
 import { readArchiveTransaction, type ArchiveDatabase, type ArchiveReader, type ArchiveWriter } from "./client.server";
-import { personIsEligible, requireEligiblePerson } from "./eligibility";
-export { requireEligiblePerson } from "./eligibility";
+import { canonicalPersonId, personIsEligible, projectCorrections, requireEligiblePerson } from "./projection";
+export { requireEligiblePerson } from "./projection";
 import { validateReviewedFiling, type ReviewedFiling } from "./filing-validation";
 import { missingRows } from "./canonical";
 import { filings, manifestApplications, people, sourceDocuments } from "./schema";
 import { parsePartialDate } from "./validation";
-import { projectCorrections, readEditorialCorrections } from "./corrections.server";
-import { canonicalPersonId } from "./identities.server";
+import { readEditorialCorrections } from "./corrections.server";
 import { readFinancialSummaries, withTranscriptionLevels } from "./transcriptions.server";
 
 export function sourceDocumentFromRow(row: typeof sourceDocuments.$inferSelect): SourceDocument {
