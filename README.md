@@ -21,9 +21,21 @@ Migration preserves all existing records as-is. Editorial review does not block 
 
 Secondary document views remain available through `/?view=reviewed`, `/people?view=reviewed` and `/official/<slug>?view=reviewed` for direct links and acceptance checks. They use the same SALN Tracker branding. `/data/archive.json` remains the reviewed Public Data Snapshot. Databases without a legacy capture keep the document view. The local demo uses `.data/objects` for acquired PDF and scan bytes and a separate local database for private Source Tips. These files and credentials are not included in the PRs. Deployment credentials and R2 storage remain separate configuration.
 
-For an empty fixture preview, explicitly use `ARCHIVE_ADAPTER=local npm run dev`. Use a `file:` database only for isolated imports and tests, as described below.
+To run the app without a database token, use the bundled copy of the public records, saved on 18 October 2026:
+
+```bash
+ARCHIVE_ENVIRONMENT=preview ARCHIVE_ADAPTER=local npm run dev
+```
+
+Home and the original profile URLs show that copy; the reviewed views are empty. With `ARCHIVE_ADAPTER=local` alone, every view is empty. Use a `file:` database only for isolated imports and tests, as described below.
 
 The app uses React Router, system sans-serif text, white and cool-gray surfaces, blue links, thin rules and evidence tables. Advocacy stays in its labeled contribution area.
+
+## Project documentation
+
+- [Glossary](CONTEXT.md): what terms such as Filing, Tenure and Source Document mean here
+- [Architecture decisions](docs/adr/README.md)
+- [Instructions for coding agents](AGENTS.md)
 
 ## Release and operator guides
 
