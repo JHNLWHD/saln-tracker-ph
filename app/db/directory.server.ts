@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { DirectoryFilters, DirectoryResult } from '../archive/types';
-import { directoryToday, searchText } from '../archive/directory';
+import { directoryPageSize, directoryToday, searchText } from '../archive/directory';
 import type { ArchiveReader } from './client.server';
 import { canonicalPersonId } from './identities.server';
 import { personIsEligible, tenureIsVerified } from './eligibility';
@@ -54,7 +54,7 @@ export async function readDirectory(tx: ArchiveReader, filters: DirectoryFilters
     conditions.push(sql`${s.people.id} in (select value from json_each(${JSON.stringify(ids)}))`);
   }
   const where = and(...conditions), [totals] = await tx.select({ total: count() }).from(s.people).where(where);
-  const total = totals.total, pageSize = 30, page = Math.min(filters.page, Math.max(1, Math.ceil(total / pageSize)));
+  const total = totals.total, pageSize = directoryPageSize, page = Math.min(filters.page, Math.max(1, Math.ceil(total / pageSize)));
   const name = effectiveField<string>('person', sql`people.id`, 'canonicalName', sql`people.canonical_name`);
   const rows = await tx.select({ id: s.people.id, slug: s.people.slug, canonicalName: name,
     documentCount: sql<number>`(select count(distinct d.sha256) from source_documents d inner join filings f on f.id = d.filing_id where ${canonicalPersonId(sql`f.person_id`)} = people.id)`.mapWith(Number),

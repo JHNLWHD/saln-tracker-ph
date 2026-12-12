@@ -4,8 +4,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { directoryFilters, directoryFromRecords, directoryHref } from '../app/archive/directory';
-import { createLocalArchive } from '../app/archive/local';
+import { directoryFilters, directoryHref } from '../app/archive/directory';
 import { connectArchive } from '../app/db/client.server';
 import { applyReviewedManifest } from '../app/db/manifests.server';
 import { createDbArchive } from '../app/db/people.server';
@@ -43,15 +42,6 @@ test('native directory searches only public identity/office fields and applies r
     const financialRow = (await browse('q=Risa')).rows[0];
     assert.equal(financialRow.latestSummary?.declaredNetWorth, '54555.00');
     assert.deepEqual(financialRow.summaryReportingDate, { value: '2024', precision: 'year' });
-    assert.deepEqual(directoryFromRecords([(await archive.findPersonBySlug('risa-hontiveros'))!], filters()).rows[0], financialRow);
-    const localSnapshot = createLocalArchive([(await archive.findPersonBySlug('risa-hontiveros'))!]);
-    const localRow = (await localSnapshot.browsePeople(filters())).rows[0];
-    assert.ok(localRow.latestSummary && localRow.summaryReportingDate);
-    localRow.latestSummary.declaredNetWorth = '1.00';
-    localRow.summaryReportingDate.value = '1900';
-    assert.equal((await localSnapshot.findPersonBySlug('risa-hontiveros'))?.financialSummaries[0].declaredNetWorth, '54555.00');
-    assert.equal((await localSnapshot.findPersonBySlug('risa-hontiveros'))?.filings[0].reportingDate.value, '2024');
-    assert.equal((await localSnapshot.browsePeople(filters())).rows[0].latestSummary?.declaredNetWorth, '54555.00');
     assert.equal((await browse()).rows[0].id, 'person-risa-hontiveros', 'Acquired copies appear before empty profiles, before pagination');
     await applyReviewedManifest(db, { id: 'synthetic-summary-correction', version: 1, kind: 'correction', payload: { review, target: { type: 'financial_summary', id: 'synthetic-summary' }, previousCorrectionId: null, reason: 'Synthetic reviewed transcription correction', changes: { declaredNetWorth: '54554.99' }, citations: [{ id: 'summary-proof', title: 'Printed total box', url: 'https://example.org/source', publisher: 'Test', type: 'official_record', supports: ['declaredNetWorth'], publishedDate: null }] } });
     assert.equal((await browse('q=Risa')).rows[0].latestSummary?.declaredNetWorth, '54554.99');
@@ -61,30 +51,15 @@ test('native directory searches only public identity/office fields and applies r
     await applyReviewedManifest(db, correction);
     assert.equal((await browse('q=NewAliasUnique')).rows[0].canonicalName, 'Reviewed Person Name'); assert.equal((await browse('q=Ana+Theresia')).total, 0);
     await applyReviewedManifest(db, { ...correction, id: 'unicode-directory-name', payload: { ...correction.payload, previousCorrectionId: correction.id, changes: { canonicalName: 'MUÑOZ', nameVariants: ['NewAliasUnique'] } } });
-    const unicodeRecord = (await archive.findPersonBySlug('risa-hontiveros'))!;
     for (const q of ['muñoz', 'MUN\u0303OZ']) {
       const query = new URLSearchParams({ q }).toString();
       assert.equal((await browse(query)).rows[0]?.canonicalName, 'MUÑOZ');
-      assert.equal(directoryFromRecords([unicodeRecord], filters(query)).total, 1);
     }
-    const speaker = (await archive.findPersonBySlug('faustino-bojie-dy-iii'))!;
-    assert.equal(directoryFromRecords([speaker], filters('office=office-senator-ph&jurisdiction=jurisdiction-isabela')).total, 0);
-    const unrelated = structuredClone(unicodeRecord);
-    unrelated.jurisdictions.push({ id: 'unrelated-place', name: 'Unrelated place', kind: 'province' });
-    assert.equal(directoryFromRecords([unrelated], filters('jurisdiction=unrelated-place')).total, 0);
-    assert.equal(directoryFromRecords([unrelated], filters('q=Unrelated')).total, 0);
-    for (const verificationStatus of ['unverified', 'disputed'] as const) {
-      const unreviewed = structuredClone(unicodeRecord);
-      unreviewed.jurisdictions.push({ id: 'unreviewed-place', name: 'Unreviewed place', kind: 'province' });
-      unreviewed.offices.push({ id: 'unreviewed-office', name: 'Unreviewed Office', kind: 'elected', included: true, jurisdictionId: 'unreviewed-place' });
-      unreviewed.tenures.push({ ...unreviewed.tenures[0], id: 'unreviewed-tenure', officeId: 'unreviewed-office', verificationStatus, disputedFacts: verificationStatus === 'disputed' ? ['office'] : [] });
-      assert.equal(directoryFromRecords([unreviewed], filters('q=Unreviewed')).total, 0);
-      const all = directoryFromRecords([unreviewed], filters());
-      assert.ok(!all.rows[0].offices.includes('Unreviewed Office'));
-      assert.ok(!all.offices.some(office => office.id === 'unreviewed-office'));
-      assert.ok(!all.jurisdictions.some(jurisdiction => jurisdiction.id === 'unreviewed-place'));
-      assert.equal(directoryFromRecords([unreviewed], filters('q=Philippines')).total, 1);
-    }
+    // Office and jurisdiction must hold on the same Tenure: Dy's Isabela Tenure is House Representative; Dy's Speaker Tenure is national.
+    assert.equal((await browse('office=office-senator-ph&jurisdiction=jurisdiction-isabela')).total, 0);
+    assert.equal((await browse('office=office-house-speaker-ph')).total, 1);
+    assert.equal((await browse('office=office-house-speaker-ph&jurisdiction=jurisdiction-isabela')).total, 0);
+    assert.equal((await browse('office=office-house-representative-ph&jurisdiction=jurisdiction-isabela')).total, 1);
     const boundary = { id: 'actual-end', version: 1, kind: 'correction', payload: { review, target: { type: 'tenure', id: 'tenure-marcos-president-2022' }, previousCorrectionId: null, reason: 'Synthetic actual end review', changes: { endDate: { value: '2024', precision: 'year' } }, citations: [{ id: 'end-proof', title: 'Synthetic actual end', url: 'https://example.org/end', publisher: 'Test', type: 'official_record', supports: ['endDate'], publishedDate: null }] } };
     await applyReviewedManifest(db, boundary);
     assert.equal((await browse('tenure=former')).total, 1); assert.equal((await browse('tenure=current')).total, 26);
@@ -99,19 +74,37 @@ test('native directory searches only public identity/office fields and applies r
       "INSERT INTO jurisdictions (id, name, kind) VALUES ('unrelated-place', 'Unrelated', 'province'), ('synthetic-region', 'Synthetic region', 'region'), ('synthetic-parent', 'Synthetic parent', 'country')",
       "INSERT INTO jurisdiction_relationships (from_id, to_id, kind) VALUES ('jurisdiction-isabela', 'synthetic-region', 'geographic'), ('synthetic-region', 'synthetic-parent', 'administrative'), ('synthetic-parent', 'synthetic-region', 'geographic')",
     ], 'write');
-    const choices = (await browse()).jurisdictions.map(row => row.id);
-    assert.ok(!choices.includes('unrelated-place')); assert.ok(choices.includes('synthetic-region'));
-    assert.equal((await browse('jurisdiction=synthetic-region')).total, 1);
-    const fixture = structuredClone(speaker);
-    fixture.jurisdictions.push({ id: 'synthetic-region', name: 'Synthetic region', kind: 'region' }, { id: 'synthetic-parent', name: 'Synthetic parent', kind: 'country' }, { id: 'unrelated-place', name: 'Unrelated', kind: 'province' });
-    fixture.jurisdictionRelationships = [{ fromId: 'jurisdiction-isabela', toId: 'synthetic-region', kind: 'geographic' }, { fromId: 'synthetic-region', toId: 'synthetic-parent', kind: 'administrative' }, { fromId: 'synthetic-parent', toId: 'synthetic-region', kind: 'geographic' }];
-    const local = createLocalArchive([fixture]);
-    const localChoices = (await local.browsePeople(filters())).jurisdictions.map(row => row.id);
-    assert.ok(localChoices.includes('synthetic-region') && localChoices.includes('synthetic-parent'));
-    assert.ok(!localChoices.includes('unrelated-place'));
-    for (const query of ['jurisdiction=synthetic-region', 'jurisdiction=synthetic-parent', 'office=office-senator-ph&jurisdiction=synthetic-region', 'q=Synthetic']) {
-      assert.equal((await local.browsePeople(filters(query))).total, (await browse(query)).total);
+    // Unreviewed evidence never becomes public: each variant gets its own office and jurisdiction on the Speaker.
+    const dy = 'person-faustino-bojie-dy-iii', variants = [
+      { key: 'unverified', name: 'Alpha Unreviewed Office', place: 'Alpha Unreviewed Place', status: 'unverified', disputed: '[]', supports: '["person","office"]' },
+      { key: 'disputed', name: 'Bravo Unreviewed Office', place: 'Bravo Unreviewed Place', status: 'disputed', disputed: '["office"]', supports: '["person","office"]' },
+      { key: 'person-only', name: 'Charlie Unreviewed Office', place: 'Charlie Unreviewed Place', status: 'verified', disputed: '[]', supports: '["person"]' },
+    ];
+    await client.batch(variants.flatMap(v => [
+      `INSERT INTO jurisdictions (id, name, kind) VALUES ('place-${v.key}', '${v.place}', 'province')`,
+      `INSERT INTO offices (id, name, kind, included, jurisdiction_id) VALUES ('office-${v.key}', '${v.name}', 'elected', 1, 'place-${v.key}')`,
+      `INSERT INTO tenures (id, person_id, office_id, assumption_method, verification_status, disputed_facts) VALUES ('tenure-${v.key}', '${dy}', 'office-${v.key}', 'unknown', '${v.status}', '${v.disputed}')`,
+      `INSERT INTO citations (id, title, url, publisher, type) VALUES ('citation-${v.key}', 'Synthetic', 'https://example.org/${v.key}', 'Test', 'public_article')`,
+      `INSERT INTO tenure_citations (tenure_id, citation_id, supports) VALUES ('tenure-${v.key}', 'citation-${v.key}', '${v.supports}')`,
+    ]), 'write');
+    const everyone = await browse();
+    for (const v of variants) {
+      assert.equal((await browse(`q=${encodeURIComponent(v.name)}`)).total, 0, v.key);
+      assert.equal((await browse(`q=${encodeURIComponent(v.place)}`)).total, 0, v.key);
+      assert.equal((await browse(`office=office-${v.key}`)).total, 0, v.key);
+      assert.ok(!everyone.rows.find(row => row.id === dy)!.offices.includes(v.name), v.key);
+      assert.ok(!everyone.offices.some(office => office.id === `office-${v.key}`), v.key);
+      assert.ok(!everyone.jurisdictions.some(jurisdiction => jurisdiction.id === `place-${v.key}`), v.key);
     }
+    assert.equal((await browse('q=Faustino')).total, 1);
+
+    const choices = (await browse()).jurisdictions.map(row => row.id);
+    assert.ok(!choices.includes('unrelated-place')); assert.ok(choices.includes('synthetic-region')); assert.ok(choices.includes('synthetic-parent'));
+    assert.equal((await browse('jurisdiction=unrelated-place')).total, 0); assert.equal((await browse('q=Unrelated')).total, 0);
+    assert.equal((await browse('q=Synthetic')).total, 0);
+    assert.equal((await browse('jurisdiction=synthetic-region')).total, 1);
+    assert.equal((await browse('jurisdiction=synthetic-parent')).total, 1);
+    assert.equal((await browse('office=office-senator-ph&jurisdiction=synthetic-region')).total, 0);
     const replacement = JSON.parse(await readFile(new URL('stage-one-completion/13-senate-roster.json', root), 'utf8'));
     replacement.id = 'z-later-senate-review'; replacement.payload.review.reviewedAt = '2026-10-03';
     replacement.payload.members = [replacement.payload.members[0]];
@@ -124,7 +117,7 @@ test('native directory searches only public identity/office fields and applies r
   } finally { client.close(); await rm(directory, { recursive: true, force: true }); }
 });
 
-test('former Tenure filters require a past non-disputed end in both adapters', async t => {
+test('former Tenure filters require a past non-disputed end', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 7, 12) });
   const directory = await mkdtemp(join(tmpdir(), 'saln-former-boundary-'));
   const { client, db } = connectArchive({ url: `file:${join(directory, 'archive.db')}` });
@@ -148,14 +141,8 @@ test('former Tenure filters require a past non-disputed end in both adapters', a
     } });
     const archive = createDbArchive(db), query = filters('tenure=former');
     const expected = ['past-day', 'past-month', 'past-year'];
-    const native = (await archive.browsePeople(query)).rows.map(row => row.id).sort();
-    const fixture = directoryFromRecords(await archive.listPeople(), query).rows.map(row => row.id).sort();
-    assert.deepEqual({ native, fixture }, { native: expected, fixture: expected });
+    assert.deepEqual((await archive.browsePeople(query)).rows.map(row => row.id).sort(), expected);
     t.mock.timers.setTime(Date.UTC(2026, 10, 7, 16)); // Midnight on 8 November in the Philippines.
-    const afterMidnight = ['past-day', 'past-month', 'past-year', 'today'];
-    assert.deepEqual({
-      native: (await archive.browsePeople(query)).rows.map(row => row.id).sort(),
-      fixture: directoryFromRecords(await archive.listPeople(), query).rows.map(row => row.id).sort(),
-    }, { native: afterMidnight, fixture: afterMidnight });
+    assert.deepEqual((await archive.browsePeople(query)).rows.map(row => row.id).sort(), ['past-day', 'past-month', 'past-year', 'today']);
   } finally { client.close(); await rm(directory, { recursive: true, force: true }); }
 });

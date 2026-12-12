@@ -2,30 +2,16 @@ import { routeArgs } from './route-args';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLocalArchive } from "../app/archive/local";
-import type { ArchiveHome, PersonRecord } from "../app/archive/types";
+import { directoryFilters } from "../app/archive/directory";
 
-test("local archive preserves identities and aliases and isolates each read", async () => {
-  const record: PersonRecord = {
-    person: { id: "person-1", slug: "sample-person", canonicalName: "Sample Person", nameVariants: ["Person, Sample"], legacySlugs: ["old-name"], eligibility: "eligible" },
-    offices: [], tenures: [], constituencies: [], jurisdictions: [], electoralTerms: [],
-    filings: [], sourceDocuments: [], financialSummaries: [],
-  };
-  const unverified = structuredClone(record);
-  unverified.person = { ...unverified.person, id: "person-2", slug: "unverified", legacySlugs: [], eligibility: "unverified" };
-  const home: ArchiveHome = { rosters: [], recentlyAdded: [{ id: 'synthetic-document', sha256: 'a'.repeat(64), fileName: 'source.jpg', archivePublicationDate: '2026-10-02T00:00:00.000Z', reportingDate: { value: '2024', precision: 'year' }, canonicalName: 'Sample Person', slug: 'sample-person' }] };
-  const archive = createLocalArchive([record, unverified], home);
-  record.person.canonicalName = "Changed input";
-  home.recentlyAdded[0].fileName = 'Changed Home input';
-  const firstHome = await archive.readHome();
-  assert.equal(firstHome.recentlyAdded[0].fileName, 'source.jpg');
-  firstHome.recentlyAdded[0].fileName = 'Changed Home result';
-  assert.equal((await archive.readHome()).recentlyAdded[0].fileName, 'source.jpg');
-  const people = await archive.listPeople();
-  assert.equal(people.length, 1);
-  people[0].person.canonicalName = "Changed result";
-  assert.equal((await archive.findPersonBySlug("old-name"))?.person.canonicalName, "Sample Person");
-  assert.equal((await archive.findPersonBySlug("unverified"))?.person.eligibility, "unverified");
+test("local archive is empty for every method", async () => {
+  const archive = createLocalArchive();
+  assert.deepEqual(await archive.readHome(), { rosters: [], recentlyAdded: [] });
+  assert.deepEqual(await archive.browsePeople(directoryFilters(new URLSearchParams())), { rows: [], total: 0, page: 1, pageSize: 30, offices: [], jurisdictions: [] });
+  assert.deepEqual(await archive.listPeople(), []);
   assert.equal(await archive.findPersonBySlug("absent"), null);
+  assert.equal(await archive.findSourceDocument("a".repeat(64)), null);
+  assert.equal(await archive.findLegacyDocument("absent"), null);
 });
 
 test("route loaders run locally without Firebase and preserve the missing-profile response", async () => {
