@@ -20,7 +20,7 @@ import { Hashtags } from '../app/components/ui/Hashtags';
 import { colors } from '../app/design/tokens';
 import Resources from '../app/routes/resources';
 import SourceTip from '../app/routes/source-tip';
-import DesignSystem from '../app/routes/design';
+import DesignSystem, { meta as designMeta } from '../app/routes/design';
 import People, { ErrorBoundary as PeopleError } from '../app/routes/people';
 import { PersonProfile } from '../app/components/PersonProfile';
 
@@ -180,6 +180,7 @@ test('every page opens with one masthead holding its only h1, with no eyebrow la
   assert.match(pages.directory, /page-masthead-hero[\s\S]*<form[\s\S]*<\/header>\s*<div class="archive-container[^"]*"><p[^>]*role="status"/);
   assert.match(pages.home, /page-masthead-hero/);
   assert.match(pages.profile, /page-masthead(?!-)[\s\S]*All profiles[\s\S]*<dt>SALN entries<\/dt><dd>1<\/dd>[\s\S]*<dt>Term start<\/dt><dd>Not recorded<\/dd>/);
+  assert.match(page(h(LegacyPersonProfile, { profile: { ...profile, term_start: '2022-06-30', term_end: '2028-06-30' } })), /<dt>Term start<\/dt><dd>2022-06-30<\/dd>[\s\S]*<dt>Term end<\/dt><dd>2028-06-30<\/dd>/, 'term start and end sit under their own labels');
   assert.match(page(h(LegacyPersonProfile, { profile: { ...profile, saln_records: [] } })), /<p class="pt-8 md:pt-10">No SALN entries recorded\.<\/p>/, 'a profile without entries says so');
   assert.doesNotMatch(pages.profile, /Office details/, 'term and status details are shown directly');
 });
@@ -195,4 +196,8 @@ test('the hero masthead title is white and focus on the blue band is white', asy
   assert.match(declared('.page-masthead-hero h1', 'color') ?? '', /^rgb\(255 255 255/);
   assert.equal(declared('.on-navy :focus-visible', 'outline-color'), colors.paper);
   assert.equal(colors.paper, '#ffffff');
+});
+
+test('the design system page is kept out of search results', () => {
+  assert.deepEqual(designMeta().find((entry) => 'name' in entry && entry.name === 'robots'), { name: 'robots', content: 'noindex' });
 });
