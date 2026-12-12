@@ -36,9 +36,6 @@ function comparePositions(a: LegacyProfile, b: LegacyProfile) {
   return rank(first) - rank(second) || first.localeCompare(second, 'en-PH');
 }
 
-// Browser-only: profiles Home already loaded, so opening one needs no server request.
-export const rememberedProfiles = new Map<string, LegacyProfile>();
-
 function LegacyRow({ profile }: { profile: LegacyProfile }) {
   const latestYear = Math.max(...profile.saln_records.map(record => record.year));
   const latest = profile.saln_records.filter(record => record.year === latestYear);

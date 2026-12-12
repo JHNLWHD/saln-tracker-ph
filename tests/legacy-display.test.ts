@@ -7,7 +7,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
-import { LegacyDirectory, LegacyPersonProfile, rememberedProfiles } from '../app/components/LegacyRecords';
+import { LegacyDirectory, LegacyPersonProfile } from '../app/components/LegacyRecords';
 import { connectArchive } from '../app/db/client.server';
 import { migrateArchive } from '../scripts/migrate';
 import { legacyCopySchema } from '../scripts/legacy-copy';
@@ -106,21 +106,13 @@ test('default profiles are served from the legacy capture without reading review
   }
 });
 
-test('a profile opened from Home is reused in the browser, and anything else asks the server', async () => {
-  const { clientLoader } = await import('../app/routes/official.$slug');
-  const { default: Home } = await import('../app/routes/home');
-  const profile = { id: 'remembered', slug: 'remembered', name: 'Remembered', saln_records: [] } as unknown as LegacyProfile;
-  const fromServer = { person: 'from server' };
-  const run = (slug: string, query: string, serverLoader: () => Promise<unknown>) => clientLoader({ params: { slug }, request: new Request(`http://localhost/official/${slug}${query}`), serverLoader, context: {} } as never);
-  const never = async () => { throw new Error('serverLoader must not be called'); };
-  try {
-    renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(Home, { loaderData: { query: '', legacy: { profiles: [profile] } } } as never)));
-    assert.equal(rememberedProfiles.size, 0, 'Server rendering must not store profiles');
-    rememberedProfiles.set(profile.id, profile);
-    assert.deepEqual(await run('remembered', '', never), { legacy: profile });
-    assert.equal(await run('remembered', '?view=reviewed', async () => fromServer), fromServer);
-    assert.equal(await run('unknown', '', async () => fromServer), fromServer);
-  } finally { rememberedProfiles.clear(); }
+test('profile prefetch responses can be reused briefly by the browser only', async () => {
+  const { headers } = await import('../app/routes/official.$slug');
+  const policy = new Headers(headers()).get('Cache-Control') ?? '';
+  assert.match(policy, /\bprivate\b/);
+  assert.doesNotMatch(policy, /\b(no-store|no-cache|public)\b/);
+  const seconds = Number(policy.match(/\bmax-age=(\d+)/)?.[1]);
+  assert.ok(seconds > 0 && seconds <= 30);
 });
 
 test('unusable legacy public profiles stay isolated while the complete raw capture remains intact', async () => {

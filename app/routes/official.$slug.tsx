@@ -4,7 +4,12 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { getArchive, readLegacyRecords } from '../archive/archive.server';
 import { PersonProfile } from '../components/PersonProfile';
-import { LegacyPersonProfile, rememberedProfiles } from '../components/LegacyRecords';
+import { LegacyPersonProfile } from '../components/LegacyRecords';
+
+// Let the browser reuse an intent prefetch for the click that follows.
+export function headers() {
+  return { 'Cache-Control': 'private, max-age=15' };
+}
 
 export function meta({ data }: Pick<Route.MetaArgs, 'data'>) {
   const name = data?.legacy?.name ?? data?.person?.person.canonicalName;
@@ -34,11 +39,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   if (!person) throw new Response('Not Found', { status: 404 });
   if (params.slug !== person.person.slug) throw redirect(`/official/${encodeURIComponent(person.person.slug)}${new URL(request.url).search}`, 301);
   return { person };
-}
-export async function clientLoader({ params, request, serverLoader }: Route.ClientLoaderArgs) {
-  const legacy = rememberedProfiles.get(params.slug);
-  if (legacy && !new URL(request.url).searchParams.has('view')) return { legacy };
-  return await serverLoader();
 }
 export default function Person({ loaderData }: Route.ComponentProps) {
   return <><Header /><main id="main-content" tabIndex={-1}>{loaderData.legacy ? <LegacyPersonProfile profile={loaderData.legacy} /> : <PersonProfile record={loaderData.person} />}</main><Footer /></>;
