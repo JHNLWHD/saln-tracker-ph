@@ -19,11 +19,10 @@ export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'l
   if (error || !name || !slug) return pageMeta('Person | SALN Tracker PH', 'Browse public officials and their SALN entries.');
 
   let description = `View the SALN Tracker PH profile for ${name}.`;
-  if (person && person.eligibility !== 'eligible') {
-    description = `View public-office details and supporting sources for ${name}.`;
-  } else if (data?.legacy?.saln_records.length || data?.person?.financialSummaries.length) {
+  const reviewed = person?.eligibility === 'eligible' ? data?.person : undefined;
+  if (data?.legacy?.saln_records.length || reviewed?.financialSummaries.length) {
     description = `View SALN entries, declared assets, liabilities and net worth for ${name}.`;
-  } else if (data?.person?.sourceDocuments.length) {
+  } else if (reviewed?.sourceDocuments.length) {
     description = `View SALN source documents for ${name}.`;
   }
   return pageMeta(`${name} | SALN Tracker PH`, description, {

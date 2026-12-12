@@ -271,7 +271,7 @@ test('home, directory and profile expose every migrated record without promoting
     const scope = profileMeta({ data: reviewed, location: { ...location, pathname: '/official/canonical-person', search: '?view=reviewed&utm_source=private' } });
     assert.ok(scope.some(tag => 'property' in tag && tag.property === 'og:url' && tag.content === 'https://saln.bettergov.ph/official/canonical-person?view=reviewed'));
     assert.ok(scope.some(tag => 'property' in tag && tag.property === 'og:title' && tag.content === 'Canonical Test Name | SALN Tracker PH'));
-    assert.doesNotMatch(JSON.stringify(scope), /net worth|private/);
+    assert.doesNotMatch(JSON.stringify(scope), /net worth|supporting sources|private/);
     assert.equal((await exportPublicSnapshot(db)).snapshotJson, before.snapshotJson);
   } finally {
     await closeArchive(); client.close();
