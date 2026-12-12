@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { Route } from './+types/source-tip';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { PageMasthead } from '../components/layout/PageMasthead';
 import { EmptyState, TextField } from '../components/ui/Archive';
 import { Button } from '../components/ui/Button';
 import { queueSourceTip, readSourceTipBody, sourceTipsConfigured, validateSourceTip } from '../db/source-tips.server';
@@ -44,9 +45,10 @@ export default function SourceTip({ loaderData, actionData }: Route.ComponentPro
     resultRef.current?.focus({ preventScroll: true });
     resultRef.current?.scrollIntoView({ block: 'center' });
   }, [actionData]);
-  return <><Header /><main id="main-content" tabIndex={-1} className="archive-container py-8 space-y-6 max-w-3xl"><h1>Suggest a source</h1>
-    <p>Send a source URL and explain what it establishes. A Source Tip stays private until reviewers acquire and assess the evidence.</p>
-    {actionData?.success ? <div ref={resultRef} tabIndex={-1} role="status"><h2>Source Tip received</h2><p>It is queued for private review. It is not published evidence.</p><Link className="underline text-primary-700" to="/">Return Home</Link></div> : !loaderData.configured && !values ? <EmptyState title="Source Tips are currently unavailable"><p>Please try again later.</p></EmptyState> : <Form method="post" encType="application/x-www-form-urlencoded" className="space-y-5 ph-no-capture" aria-label="Private Source Tip">
+  return <><Header /><main id="main-content" tabIndex={-1}>
+    <PageMasthead title="Suggest a source" lede="Send a source URL and explain what it establishes. A Source Tip stays private until reviewers acquire and assess the evidence." />
+    <div className="archive-container py-8 md:py-10"><div className="max-w-3xl space-y-6">
+    {actionData?.success ? <div ref={resultRef} tabIndex={-1} role="status"><h2>Source Tip received</h2><p>It is queued for private review. It is not published evidence.</p><Link className="underline text-ed-navy" to="/">Return Home</Link></div> : !loaderData.configured && !values ? <EmptyState title="Source Tips are currently unavailable"><p>Please try again later.</p></EmptyState> : <Form method="post" encType="application/x-www-form-urlencoded" className="space-y-5 ph-no-capture" aria-label="Private Source Tip">
       {(failed?.error || errors && Object.keys(errors).length > 0) && <div ref={resultRef} tabIndex={-1} role="alert" className="archive-field-error">{failed?.error || 'Check the marked fields.'}</div>}
       <input type="hidden" name="personHint" value={loaderData.personHint} />
       <div className="sr-only" aria-hidden="true"><label htmlFor="tip-website">Leave this field empty</label><input id="tip-website" name="website" tabIndex={-1} autoComplete="off" /></div>
@@ -56,5 +58,6 @@ export default function SourceTip({ loaderData, actionData }: Route.ComponentPro
       <p className="archive-muted text-sm">This form accepts URLs, not files. You do not need an account. Reviewers make any publication decision separately.</p>
       <Button type="submit" loading={loading}>Send private Source Tip</Button>
     </Form>}
+    </div></div>
   </main><Footer /></>;
 }

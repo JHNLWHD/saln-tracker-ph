@@ -13,6 +13,7 @@ import stylesheet from "./app.css?url";
 import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
 import { EmptyState } from "./components/ui/Archive";
+import { PageMasthead } from "./components/layout/PageMasthead";
 
 export const links: Route.LinksFunction = () => [
   { rel: "stylesheet", href: stylesheet },
@@ -83,16 +84,18 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
       <Header />
-      <main id="main-content" tabIndex={-1} className="archive-container py-12">
-        <h1>{message}</h1>
-        <EmptyState title="Try another page" action={<a href="/">Return Home</a>}>
-          <p>{details}</p>
-        </EmptyState>
-        {stack && (
-          <pre className="w-full p-4 overflow-x-auto">
-            <code>{stack}</code>
-          </pre>
-        )}
+      <main id="main-content" tabIndex={-1}>
+        <PageMasthead title={message} />
+        <div className="archive-container py-8 md:py-10">
+          <EmptyState title="Try another page" action={<a href="/">Return Home</a>}>
+            <p>{details}</p>
+          </EmptyState>
+          {stack && (
+            <pre className="w-full p-4 overflow-x-auto">
+              <code>{stack}</code>
+            </pre>
+          )}
+        </div>
       </main>
       <Footer />
     </>

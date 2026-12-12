@@ -3,6 +3,7 @@ import type { Citation, CorrectionChanges, CorrectionTargetType, PartialDate, Pe
 import { ArchiveTable, EmptyState } from './ui/Archive';
 import { FinancialSummary, SummarySourceLinks } from './FinancialSummary';
 import { formatAmount, latestSummaryCandidates } from '../archive/financial';
+import { PageMasthead } from './layout/PageMasthead';
 
 const assumptionLabels: Record<Tenure['assumptionMethod'], string> = {
   election: 'Election',
@@ -62,7 +63,7 @@ function EvidenceCitations({ citations }: { citations: Citation[] }) {
     <ul className="space-y-3">
       {citations.map(citation => (
         <li key={citation.id} className="text-sm break-words">
-          <a href={citation.url} className="text-primary-700 underline">{citation.title}</a>
+          <a href={citation.url} className="text-ed-navy underline">{citation.title}</a>
           <p>{citation.publisher} · {citation.type === 'official_record' ? 'Official record' : 'Public article'}</p>
           <p>Published: <EvidenceDate date={citation.publishedDate} /></p>
           {citation.supports.length > 0 && <p>Supports: {citation.supports.map(fact => factLabels[fact] ?? fact).join(', ')}</p>}
@@ -107,18 +108,17 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
   const latest = latestSummaryCandidates(timeline.map(({ summary, filing }) => ({ summary, reportingDate: filing.reportingDate })));
 
   return (
-    <article className="space-y-8">
-      <header className="space-y-3 border-b border-gray-300 pb-6">
-        <p className="archive-label">Person</p>
-        <h1>{person.canonicalName}</h1>
-        <p className="archive-muted">{[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')}</p>
-        {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-latest-totals`} className="card space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+    <>
+      <PageMasthead title={person.canonicalName} lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')} />
+      <article className="archive-container space-y-8 py-8 md:py-10">
+      <div className="space-y-3">
+        {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-latest-totals`} className="archive-card space-y-4">
           <div><h2 id={`${id}-latest-totals`} className="text-lg">Latest declared totals</h2>
             {latest.length === 1 && <p className="archive-muted mt-1 text-sm">Reporting Date: <EvidenceDate date={latest[0].reportingDate} /></p>}
           </div>
-          {latest.length === 1 ? <><FinancialSummary summary={latest[0].summary} documents={record.sourceDocuments} /><a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-700 underline" href={`#${id}-filing-${latest[0].summary.filingId}`}>View this Filing and Source Documents</a></> : <p>{latest.length > 1 ? 'Multiple SALN entries; inspect the separate filings below.' : 'Totals not transcribed. Inspect the Source Documents below.'}</p>}
+          {latest.length === 1 ? <><FinancialSummary summary={latest[0].summary} documents={record.sourceDocuments} /><a className="inline-flex min-h-11 items-center text-sm font-semibold text-ed-navy underline" href={`#${id}-filing-${latest[0].summary.filingId}`}>View this Filing and Source Documents</a></> : <p>{latest.length > 1 ? 'Multiple SALN entries; inspect the separate filings below.' : 'Totals not transcribed. Inspect the Source Documents below.'}</p>}
         </section>}
-        <details className="text-sm"><summary className="cursor-pointer py-2 underline text-primary-700">Identity and roster details</summary><div className="mt-3 space-y-4">
+        <details className="text-sm"><summary className="cursor-pointer py-2 underline text-ed-navy">Identity and roster details</summary><div className="mt-3 space-y-4">
         <dl className="space-y-1"><dt>Canonical Name</dt><dd>{person.canonicalName}</dd></dl>
         {person.nameVariants.length > 0 && (
           <div>
@@ -131,10 +131,10 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
         {includedTenures.some(({ tenure }) => tenure.endDate !== null && !memberships.some(member => member.tenureId === tenure.id)) && <div><h2 className="text-lg">Other included Tenures</h2><ul>{includedTenures.filter(({ tenure }) => tenure.endDate !== null && !memberships.some(member => member.tenureId === tenure.id)).map(({ tenure, office }) => <li key={tenure.id}>{office.name} · End date: <EvidenceDate date={tenure.endDate} /></li>)}</ul></div>}
         {includedTenures.some(({ tenure }) => tenure.endDate === null && !memberships.some(member => member.tenureId === tenure.id)) && <p className="archive-muted text-sm">An unknown actual end does not establish current officeholding. See the Tenure evidence below.</p>}
         </div></details>
-      </header>
+      </div>
 
       {person.eligibility !== 'eligible' && (
-        <aside className="border-l-4 border-gray-500 bg-white p-4" aria-labelledby={`${id}-scope`}>
+        <aside className="archive-notice" aria-labelledby={`${id}-scope`}>
           <h2 id={`${id}-scope`} className="text-xl">{person.eligibility === 'disputed' ? 'Public-office details are disputed' : 'Public-office details are not verified'}</h2>
           <p>This profile remains available while its public-office details are checked. The supporting evidence is listed below.</p>
         </aside>
@@ -148,7 +148,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
         {record.sourceDocuments.length === 0 && person.eligibility === 'eligible' && (
           <EmptyState>
             <p>The project has not acquired a Source Document for this Person. This does not establish that the Person failed to file a SALN.</p>
-            <p><a className="underline text-primary-700" href={sourceTipHref}>Suggest a Source Document</a></p>
+            <p><a className="underline text-ed-navy" href={sourceTipHref}>Suggest a Source Document</a></p>
           </EmptyState>
         )}
         {years.map(year => <section key={year} className="space-y-6" aria-labelledby={`${id}-year-${year}`}><h3 id={`${id}-year-${year}`}>Reporting periods in {year}</h3>{record.filings.filter(filing => filing.reportingDate.value.startsWith(year)).sort((a, b) => a.reportingDate.value < b.reportingDate.value ? 1 : a.reportingDate.value > b.reportingDate.value ? -1 : a.id < b.id ? -1 : 1).map(filing => {
@@ -156,7 +156,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           const hasReviewedTotals = record.financialSummaries.some(summary => summary.filingId === filing.id);
           const summary = record.financialSummaries.find(summary => summary.filingId === filing.id);
           return (
-            <section key={filing.id} aria-labelledby={`${id}-filing-${filing.id}`} className="space-y-4 border-b border-gray-300 pb-6">
+            <section key={filing.id} aria-labelledby={`${id}-filing-${filing.id}`} className="space-y-4 border-b border-ed-rule pb-6">
               <div>
                 <p className="archive-label">Filing</p>
                 <h4 id={`${id}-filing-${filing.id}`}>Reporting Date: <EvidenceDate date={filing.reportingDate} /></h4>
@@ -186,9 +186,9 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
                           </td>
                           <td className="min-w-[18rem] space-y-2">
                             <p className="font-semibold">{provenanceLabels[document.provenanceType]}</p>
-                            <details><summary className="cursor-pointer py-2 text-primary-700 underline">Provenance details</summary><div className="mt-2 space-y-3">
+                            <details><summary className="cursor-pointer py-2 text-ed-navy underline">Provenance details</summary><div className="mt-2 space-y-3">
                             <p>{document.provenanceNote}</p>
-                            {document.originalUrl && <a className="text-primary-700 underline" href={document.originalUrl}>Original source<span className="sr-only"> for {document.fileName}</span></a>}
+                            {document.originalUrl && <a className="text-ed-navy underline" href={document.originalUrl}>Original source<span className="sr-only"> for {document.fileName}</span></a>}
                             <dl className="space-y-1">
                               <div><dt className="font-semibold">Official Release Date</dt><dd><EvidenceDate date={document.officialReleaseDate} /></dd></div>
                               <div><dt className="font-semibold">Acquisition Date</dt><dd><EvidenceDate date={document.acquisitionDate} /></dd></div>
@@ -199,8 +199,8 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
                           <td>{transcriptionLabels[document.transcriptionLevel]}</td>
                           <td>
                             <div className="flex flex-col items-start gap-3">
-                              <a className="text-primary-700 underline" href={href}>Open<span className="sr-only"> {document.fileName}</span></a>
-                              <a className="text-primary-700 underline" href={`${href}?download=1`} download={document.fileName}>Download<span className="sr-only"> {document.fileName}</span></a>
+                              <a className="text-ed-navy underline" href={href}>Open<span className="sr-only"> {document.fileName}</span></a>
+                              <a className="text-ed-navy underline" href={`${href}?download=1`} download={document.fileName}>Download<span className="sr-only"> {document.fileName}</span></a>
                             </div>
                           </td>
                         </tr>
@@ -214,11 +214,11 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
         })}</section>)}
       </section>
 
-      {timeline.length >= 2 && <section aria-labelledby={`${id}-timeline`} className="space-y-3"><h2 id={`${id}-timeline`}>Declared net-worth timeline</h2><p className="archive-muted">Only reviewed Summary Transcriptions are shown. Unrepresented periods have no implied value.</p><ol className="space-y-4 border-l-2 border-gray-300 pl-4">{timeline.map(({ summary, filing }) => <li key={filing.id}><a className="underline text-primary-700" href={`#${id}-filing-${filing.id}`}><EvidenceDate date={filing.reportingDate} /> · {formatAmount(summary.declaredNetWorth)}</a><p className="archive-muted text-sm">Filer Name: {filing.filerName}</p></li>)}</ol></section>}
+      {timeline.length >= 2 && <section aria-labelledby={`${id}-timeline`} className="space-y-3"><h2 id={`${id}-timeline`}>Declared net-worth timeline</h2><p className="archive-muted">Only reviewed Summary Transcriptions are shown. Unrepresented periods have no implied value.</p><ol className="space-y-4 border-l-2 border-ed-rule pl-4">{timeline.map(({ summary, filing }) => <li key={filing.id}><a className="underline text-ed-navy" href={`#${id}-filing-${filing.id}`}><EvidenceDate date={filing.reportingDate} /> · {formatAmount(summary.declaredNetWorth)}</a><p className="archive-muted text-sm">Filer Name: {filing.filerName}</p></li>)}</ol></section>}
 
-      {(record.relatedReports?.length ?? 0) > 0 && <section aria-labelledby={`${id}-reporting`} className="space-y-4"><h2 id={`${id}-reporting`}>Related reporting - not a SALN filing</h2><p className="archive-muted">These publications are Secondary Reports. They do not contribute to SALN entry counts, declared totals or coverage.</p><ul className="space-y-4">{record.relatedReports?.map(report => <li key={report.id}><h3><a className="underline text-primary-700" href={report.url}>{report.title}</a></h3><p className="archive-muted">{report.publisher} · Published: <EvidenceDate date={report.publishedDate} /></p><p>{report.note}</p></li>)}</ul></section>}
+      {(record.relatedReports?.length ?? 0) > 0 && <section aria-labelledby={`${id}-reporting`} className="space-y-4"><h2 id={`${id}-reporting`}>Related reporting - not a SALN filing</h2><p className="archive-muted">These publications are Secondary Reports. They do not contribute to SALN entry counts, declared totals or coverage.</p><ul className="space-y-4">{record.relatedReports?.map(report => <li key={report.id}><h3><a className="underline text-ed-navy" href={report.url}>{report.title}</a></h3><p className="archive-muted">{report.publisher} · Published: <EvidenceDate date={report.publishedDate} /></p><p>{report.note}</p></li>)}</ul></section>}
 
-      {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-gaps`} className="space-y-3"><h2 id={`${id}-gaps`}>SALN coverage</h2><p className="archive-label">Available reporting periods</p><p>Coverage is limited to the acquired Source Documents listed here. An unrepresented reporting period does not establish a failure to file.</p><p><a className="underline text-primary-700" href={sourceTipHref}>Suggest a source for another reporting period</a></p></section>}
+      {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-gaps`} className="space-y-3"><h2 id={`${id}-gaps`}>SALN coverage</h2><p className="archive-label">Available reporting periods</p><p>Coverage is limited to the acquired Source Documents listed here. An unrepresented reporting period does not establish a failure to file.</p><p><a className="underline text-ed-navy" href={sourceTipHref}>Suggest a source for another reporting period</a></p></section>}
 
       <section aria-labelledby={`${id}-tenures`} className="space-y-4">
         <h2 id={`${id}-tenures`}>Public office and evidence</h2>
@@ -227,7 +227,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           const constituency = record.constituencies.find(item => item.id === tenure.constituencyId);
           const jurisdiction = record.jurisdictions.find(item => item.id === office.jurisdictionId);
           return (
-            <section key={tenure.id} aria-labelledby={`${id}-${tenure.id}`} className="space-y-3 border-b border-gray-300 pb-6">
+            <section key={tenure.id} aria-labelledby={`${id}-${tenure.id}`} className="space-y-3 border-b border-ed-rule pb-6">
               <h3 id={`${id}-${tenure.id}`}>{office.name}</h3>
               <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
                 <dt className="font-semibold">Verification</dt><dd>{tenure.verificationStatus === 'verified' ? 'Verified Tenure' : tenure.verificationStatus === 'disputed' ? 'Disputed Tenure' : 'Unverified Tenure'}</dd>
@@ -258,7 +258,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           <p>Reviewed matches preserve former profile links. Filings and Source Documents remain unchanged.</p>
           <ul className="space-y-6">
             {record.identityMatches?.map(match => (
-              <li key={match.id} className="space-y-3 border-b border-gray-300 pb-6">
+              <li key={match.id} className="space-y-3 border-b border-ed-rule pb-6">
                 <p>{match.reason}</p>
                 <p className="text-sm archive-muted">Reviewed <time dateTime={match.reviewedAt}>{match.reviewedAt}</time></p>
                 <EvidenceCitations citations={match.citations} />
@@ -274,7 +274,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           <p>This page uses the latest reviewed metadata. Earlier values and reasons are retained below. Source Documents remain unchanged.</p>
           <ol className="space-y-6">
             {record.editorialCorrections?.map(correction => (
-              <li key={correction.id} className="space-y-3 border-b border-gray-300 pb-6">
+              <li key={correction.id} className="space-y-3 border-b border-ed-rule pb-6">
                 <h3>{correctionTargetLabels[correction.target.type]} · Correction {correction.revision}</h3>
                 <p className="text-sm archive-muted break-words">Reviewed <time dateTime={correction.reviewedAt}>{correction.reviewedAt}</time> · {correction.id}</p>
                 <p className="text-sm archive-muted break-words">Record: {correction.target.id}</p>
@@ -294,6 +294,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           </ol>
         </section>
       )}
-    </article>
+      </article>
+    </>
   );
 }

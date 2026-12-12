@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { loadConfigFromFile } from 'vite';
 import baseline from './fixtures/legacy-public-2026-10-18.json';
 import { loader as home } from '../app/routes/home';
 import { loader as official } from '../app/routes/official.$slug';
@@ -30,5 +31,27 @@ test('the configured local preview shows all saved Home and profile records with
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
+  }
+});
+
+async function definesFor(env: Record<string, string | undefined>) {
+  const keys = ['CONTEXT', 'ARCHIVE_ENVIRONMENT', 'ARCHIVE_ADAPTER'];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) { const value = env[key]; if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  try {
+    const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, new URL('../vite.config.ts', import.meta.url).pathname);
+    return (loaded?.config.define ?? {}) as Record<string, string>;
+  } finally {
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  }
+}
+
+test('a Netlify PR preview without Archive settings is built to use the saved public copy', async () => {
+  const preview = await definesFor({ CONTEXT: 'deploy-preview' });
+  assert.equal(preview['process.env.ARCHIVE_ENVIRONMENT'], '"preview"');
+  assert.equal(preview['process.env.ARCHIVE_ADAPTER'], '"local"');
+  for (const other of [{ CONTEXT: 'production' }, { CONTEXT: 'branch-deploy' }, { CONTEXT: 'deploy-preview', ARCHIVE_ADAPTER: 'turso' }, {}]) {
+    const defined = await definesFor(other);
+    assert.ok(!('process.env.ARCHIVE_ENVIRONMENT' in defined) && !('process.env.ARCHIVE_ADAPTER' in defined), JSON.stringify(other));
   }
 });

@@ -46,6 +46,7 @@ test('joined source URLs render generically while nested URLs and the original r
     profile.saln_records[0].source_url = reference;
     const before = structuredClone(profile), html = entry();
     assert.deepEqual([...html.matchAll(/href="([^"]+)"[^>]*>(View source[^<]*)<\/a>/g)].map(row => [row[1], row[2]]), expected.map((href, index) => [href, expected.length === 1 ? 'View source' : `View source ${index + 1}`]), reference);
+    assert.equal((html.match(/<a [^>]*target="_blank" rel="noopener noreferrer"[^>]*>View source/g) ?? []).length, expected.length, 'Every source link opens in a new tab');
     assert.ok(html.includes(reference));
     assert.ok(html.includes('Original description'));
     assert.deepEqual(profile, before);

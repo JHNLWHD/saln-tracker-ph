@@ -5,8 +5,13 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import netlifyPlugin from "@netlify/vite-plugin-react-router";
 
+// Netlify sets no Archive variables for PR previews, so the Functions would fail on Turso. Bake in the saved public copy for them only.
+const savedCopy = process.env.CONTEXT === 'deploy-preview' && !process.env.ARCHIVE_ADAPTER
+  ? { 'process.env.ARCHIVE_ENVIRONMENT': '"preview"', 'process.env.ARCHIVE_ADAPTER': '"local"' }
+  : {};
+
 export default defineConfig({
-  define: { 'process.env.ARCHIVE_RELEASE_REVISION': JSON.stringify(process.env.COMMIT_REF || process.env.GITHUB_SHA || 'local') },
+  define: { 'process.env.ARCHIVE_RELEASE_REVISION': JSON.stringify(process.env.COMMIT_REF || process.env.GITHUB_SHA || 'local'), ...savedCopy },
   css: {
     postcss: {
       plugins: [tailwindcss, autoprefixer],
