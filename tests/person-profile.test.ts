@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { PersonRecord } from '../app/archive/types';
+import { meta } from '../app/routes/official.$slug';
 import { PersonProfile } from '../app/components/PersonProfile';
 
 const record: PersonRecord = {
@@ -176,4 +177,16 @@ test('corrected profile values show their history, reasons, date precision, and 
   assert.match(html, /Other News · Public article/);
   assert.ok(html.includes(`href="/documents/${'a'.repeat(64)}">Open`));
   assert.doesNotMatch(html, /Public-office details are disputed|2023-12-01|>startDate</);
+});
+
+test('reviewed previews describe available evidence and omit profile tags on errors', () => {
+  const location = { pathname: '/official/sample-person', search: '?view=reviewed&q=private', hash: '', key: 'test', state: null };
+  const data = { person: documentRecord() };
+  const preview = meta({ data, location });
+  assert.ok(preview.some(tag => 'property' in tag && tag.property === 'og:type' && tag.content === 'profile'));
+  assert.ok(preview.some(tag => 'property' in tag && tag.property === 'og:description' && tag.content === 'View SALN source documents for Sample Person.'));
+  assert.doesNotMatch(JSON.stringify(preview), /private|net worth/);
+  assert.doesNotMatch(JSON.stringify(meta({ data: { person: record }, location })), /source documents|net worth/i);
+  const error = new Response('Not Found', { status: 404 });
+  assert.doesNotMatch(JSON.stringify(meta({ data, location, error })), /og:|twitter:|Sample Person/);
 });

@@ -6,10 +6,14 @@ import { ArchiveHome } from '../components/ArchiveHome';
 import { LegacyDirectory } from '../components/LegacyRecords';
 import { redirect } from 'react-router';
 import { searchText } from '../archive/directory';
+import { pageMeta } from '../page-meta';
 
-export function meta({ data }: Route.MetaArgs) {
+export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'location' | 'error'>) {
   const query = data?.query;
-  return [{ title: query ? `Find ${query} | SALN Tracker PH` : 'SALN Tracker PH | Declared assets and net worth' }, { name: 'description', content: 'Explore public officials and their declared assets, liabilities and net worth. Browse SALN entries and sources by year.' }, ...(query ? [{ name: 'robots', content: 'noindex,follow' }] : [])];
+  const title = query ? `Find ${query} | SALN Tracker PH` : 'SALN Tracker PH | Declared assets and net worth';
+  const description = 'Explore public officials and their declared assets, liabilities and net worth. Browse SALN entries and sources by year.';
+  if (query) return [...pageMeta(title, description), { name: 'robots', content: 'noindex,follow' }];
+  return pageMeta(title, description, data && !error ? { path: '/', search: location.search } : undefined);
 }
 export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams, view = params.get('view');
