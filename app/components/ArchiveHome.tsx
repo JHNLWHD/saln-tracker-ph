@@ -11,7 +11,7 @@ export function ArchiveHome({ data }: { data: HomeData }) {
       <p className="archive-label">SALN Tracker PH</p>
       <h1>Explore declared assets and net worth</h1>
       <p className="archive-muted max-w-3xl">Browse SALN documents and the declared totals they contain.</p>
-      <div className="flex flex-wrap gap-x-6"><Link to="/people?view=reviewed" className="inline-flex min-h-11 items-center font-semibold text-primary-700 underline">Find SALN documents <span aria-hidden="true" className="ml-2">→</span></Link><Link to="/" className="inline-flex min-h-11 items-center text-primary-700 underline">Browse all officials</Link></div>
+      <div className="flex flex-wrap gap-x-6"><Link to="/people?view=reviewed" className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline">Find SALN documents <span aria-hidden="true" className="ml-2">→</span></Link><Link to="/" className="inline-flex min-h-11 items-center text-ed-navy underline">Browse all officials</Link></div>
     </header>
     {data.rosters.length === 0 && <EmptyState title="No officeholder list is available"><p>Officeholders will appear once their office details are confirmed.</p></EmptyState>}
     {data.rosters.map(({ snapshot, rows, omittedMemberCount }) => {
@@ -28,13 +28,13 @@ export function ArchiveHome({ data }: { data: HomeData }) {
       <div className={`grid gap-4 ${snapshot.scope === 'executive' ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
         {[...cards.values()].map(person => <PersonCard key={person.personId} person={person} />)}
       </div>
-      <details className="text-sm"><summary className="cursor-pointer py-2 underline text-primary-700">Sources and coverage</summary><p className="archive-muted mt-3">Officials shown: {new Set(rows.map(row => row.personId)).size}. Available records may cover only part of an office's membership. Figures reflect the officials' declarations.</p><ul className="mt-3 space-y-2">{[...new Map(snapshot.members.flatMap(member => member.citations).map(source => [source.id, source])).values()].map(source => <li key={source.id}><a href={source.url} className="underline text-primary-700">{source.title}</a><p className="archive-muted">{source.publisher} · {source.publishedDate?.value ?? 'Publication date not established'}</p></li>)}</ul></details>
+      <details className="text-sm"><summary className="cursor-pointer py-2 underline text-ed-navy">Sources and coverage</summary><p className="archive-muted mt-3">Officials shown: {new Set(rows.map(row => row.personId)).size}. Available records may cover only part of an office's membership. Figures reflect the officials' declarations.</p><ul className="mt-3 space-y-2">{[...new Map(snapshot.members.flatMap(member => member.citations).map(source => [source.id, source])).values()].map(source => <li key={source.id}><a href={source.url} className="underline text-ed-navy">{source.title}</a><p className="archive-muted">{source.publisher} · {source.publishedDate?.value ?? 'Publication date not established'}</p></li>)}</ul></details>
     </section>; })}
     <section aria-labelledby="recent-documents" className="space-y-4">
       <h2 id="recent-documents">Recently Added</h2>
       <p className="archive-muted">Documents ordered by the date they were added. The reporting date identifies the declaration period.</p>
       {data.recentlyAdded.length === 0 && <p>No SALN documents are available.</p>}
-      {data.recentlyAdded.map(document => <EvidenceRow key={document.id} title={document.fileName} href={`/documents/${document.sha256}`} metadata={<><Link to={`/official/${document.slug}?view=reviewed`} className="underline text-primary-700">{document.canonicalName}</Link><p>Reporting Date: {document.reportingDate.value} ({document.reportingDate.precision} precision)</p><p>Added to SALN Tracker: <time dateTime={document.archivePublicationDate}>{document.archivePublicationDate}</time></p></>} />)}
+      {data.recentlyAdded.map(document => <EvidenceRow key={document.id} title={document.fileName} href={`/documents/${document.sha256}`} metadata={<><Link to={`/official/${document.slug}?view=reviewed`} className="underline text-ed-navy">{document.canonicalName}</Link><p>Reporting Date: {document.reportingDate.value} ({document.reportingDate.precision} precision)</p><p>Added to SALN Tracker: <time dateTime={document.archivePublicationDate}>{document.archivePublicationDate}</time></p></>} />)}
     </section>
   </div>;
 }

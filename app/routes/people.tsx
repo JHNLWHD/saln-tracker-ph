@@ -33,12 +33,12 @@ export default function People({ loaderData }: Route.ComponentProps) {
   const { filters, directory } = loaderData;
   const pages = Math.max(1, Math.ceil(directory.total / directory.pageSize));
   return <><Header /><main id="main-content" tabIndex={-1} className="archive-container py-8 space-y-6">
-    <header className="space-y-2"><p className="archive-label">SALN Tracker PH</p><h1>Find and browse People</h1><p className="archive-muted">Explore declared totals and available SALN documents. Profiles with documents appear first.</p><Link className="inline-flex min-h-11 items-center text-primary-700 underline" to="/">Browse all officials</Link></header>
+    <header className="space-y-2"><p className="archive-label">SALN Tracker PH</p><h1>Find and browse People</h1><p className="archive-muted">Explore declared totals and available SALN documents. Profiles with documents appear first.</p><Link className="inline-flex min-h-11 items-center text-ed-navy underline" to="/">Browse all officials</Link></header>
     <Form method="get" action="/people" className="space-y-4" key={JSON.stringify(filters)} aria-label="Directory filters">
       <input type="hidden" name="view" value="reviewed" />
       <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><TextField id="directory-query" name="q" label="Name or public-office field" defaultValue={filters.q} maxLength={128} type="search" /></div><Button type="submit" loading={loading}>Find People</Button></div>
-      <details open={Boolean(filters.office || filters.jurisdiction || filters.tenure || filters.documents || filters.year)} className="rounded-lg border border-gray-200 bg-white px-4">
-        <summary className="cursor-pointer py-3 font-semibold text-primary-700">Filter by Office, reporting year and Source Documents</summary>
+      <details open={Boolean(filters.office || filters.jurisdiction || filters.tenure || filters.documents || filters.year)} className="border border-ed-rule bg-ed-paper-2 px-4">
+        <summary className="cursor-pointer py-3 font-semibold text-ed-navy">Filter by Office, reporting year and Source Documents</summary>
       <div className="grid gap-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="archive-field">Office<select className="archive-input" name="office" defaultValue={filters.office}><option value="">All included Offices</option>{directory.offices.map(office => <option key={office.id} value={office.id}>{office.name}</option>)}</select></label>
         <label className="archive-field">Jurisdiction<select className="archive-input" name="jurisdiction" defaultValue={filters.jurisdiction}><option value="">All Jurisdictions</option>{directory.jurisdictions.map(jurisdiction => <option key={jurisdiction.id} value={jurisdiction.id}>{jurisdiction.name}</option>)}</select></label>
@@ -47,7 +47,7 @@ export default function People({ loaderData }: Route.ComponentProps) {
         <TextField id="directory-year" name="year" label="Reporting year" defaultValue={filters.year} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} />
       </div>
       <p className="archive-muted pb-4 text-sm">Current means membership in the latest reviewed Roster Snapshot for its scope. An unknown actual end does not establish current officeholding. Former requires an end before today in the Philippines. It must be past at its recorded precision and must not be disputed. Search uses reviewed names and public-office fields, rather than document text or financial amounts.</p>
-      <div className="flex items-center gap-4 pb-4"><Button type="submit" loading={loading}>Apply filters</Button><Link className="underline text-primary-700" to="/people?view=reviewed">Clear filters</Link></div>
+      <div className="flex items-center gap-4 pb-4"><Button type="submit" loading={loading}>Apply filters</Button><Link className="underline text-ed-navy" to="/people?view=reviewed">Clear filters</Link></div>
       </details>
     </Form>
     <div role="status" aria-live="polite">{loading ? 'Loading results…' : `${directory.total} matching ${directory.total === 1 ? 'Person' : 'People'}`}</div>

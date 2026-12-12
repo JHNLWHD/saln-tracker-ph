@@ -29,8 +29,6 @@ ARCHIVE_ENVIRONMENT=preview ARCHIVE_ADAPTER=local npm run dev
 
 Home and the original profile URLs show that copy; the reviewed views are empty. With `ARCHIVE_ADAPTER=local` alone, every view is empty. Use a `file:` database only for isolated imports and tests, as described below.
 
-The app uses React Router, system sans-serif text, white and cool-gray surfaces, blue links, thin rules and evidence tables. Advocacy stays in its labeled contribution area.
-
 ## Project documentation
 
 - [Glossary](CONTEXT.md): what terms such as Filing, Tenure and Source Document mean here
@@ -53,13 +51,15 @@ The reviewed Archive publishes Source Documents from official downloads, documen
 
 ## Design System
 
-The redesign follows the compact navigation and table layout of the [BetterGov Budget Tracker](https://2026-budget.bettergov.ph/table) and the source metadata order of [BetterGov Open Data](https://data.bettergov.ph/datasets/4).
+The look follows the [BetterGov.ph design system](https://bettergov.ph/design). Open `/design` in the running app to see our colors, type, components and rules.
 
-- **Colors**: White and cool-gray surfaces, dark text, blue links and active controls, and thin neutral rules.
-- **Typography**: System sans-serif text, compact bold headings, and aligned tabular figures.
-- **Layout**: A compact responsive masthead, visible search and filters, and dense evidence rows with clear Open and Download actions.
-- **Accessibility**: Visible keyboard focus, labeled controls, native disclosures, and tables that scroll within their own region.
-- **Records and advocacy**: Source Documents, Provenance, and reviewed Transcriptions stay neutral. Advocacy uses a separate labeled surface. Unknown dates and absent reviewed totals remain explicit.
+- **Tokens** are in `app/design/tokens.ts`. They keep BetterGov's names (`ed-navy`, `ed-ink`), so markup moves between the two projects. Use them instead of Tailwind's default colors.
+- **Component styles** are in `app/app.css`, and the components are in `app/components/ui/` and `app/components/layout/`.
+- **Fonts** are Figtree for headings and amounts, Inter for text, and JetBrains Mono for small labels. The app serves them itself.
+- **Red is for form errors only.** BetterGov also uses it for link hover and advisories. Here it could read as an accusation beside a record.
+- **Records and advocacy stay apart.** Source Documents, Provenance and reviewed Transcriptions stay neutral. Advocacy uses its own labeled panel. Unknown dates and missing totals stay explicit.
+
+Token values and component styles are adapted from [bettergovph/bettergov](https://github.com/bettergovph/bettergov), MIT License, Copyright (c) 2025-2026 BetterGov.ph contributors. The license does not cover the BetterGov.ph name or logo.
 
 ## Contributing
 

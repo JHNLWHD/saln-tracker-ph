@@ -4,6 +4,9 @@ export function Header() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
+      <div className="site-strip on-navy">
+        <p className="archive-container py-2">A volunteer project by <a href="https://bettergov.ph/" target="_blank" rel="noopener noreferrer">BetterGov.ph</a></p>
+      </div>
       <header className="site-header">
         <div className="archive-container site-header-inner">
           <Link to="/" className="site-brand" aria-label="SALN Tracker PH home">
@@ -14,6 +17,7 @@ export function Header() {
             <NavLink to="/" end>Home</NavLink>
             <NavLink to="/about">About</NavLink>
             <NavLink to="/resources">Resources</NavLink>
+            <NavLink to="/design">Design</NavLink>
           </nav>
         </div>
       </header>

@@ -14,23 +14,49 @@ import { ArchiveTable, EvidenceRow, EmptyState, TextField } from '../app/compone
 import { Button } from '../app/components/ui/Button';
 import { CollapsibleSection } from '../app/components/ui/CollapsibleSection';
 import { Hashtags } from '../app/components/ui/Hashtags';
+import { colors } from '../app/design/tokens';
 
 const render = (element: ReturnType<typeof h>) => renderToStaticMarkup(element);
 
-test('minimal advocacy borders survive the application CSS build', async () => {
+/** The declarations the built application CSS gives an element's own classes. */
+async function builtStyles(html: string) {
   const stylesheet = new URL('../app/app.css', import.meta.url);
   const css = await postcss([tailwindcss(tailwindConfig)]).process(await readFile(stylesheet, 'utf8'), { from: stylesheet.pathname });
-  const html = render(h(Hashtags));
-  const classes = html.match(/^<div class="([^"]+)"/)![1].split(/\s+/);
+  const classes = html.match(/^<\w+ class="([^"]+)"/)![1].trim().split(/\s+/);
   const styles = new Map<string, string>();
   css.root.walkRules(rule => {
     if (rule.selectors.some(selector => classes.some(name => selector === `.${name}`))) {
       rule.walkDecls(declaration => { styles.set(declaration.prop, declaration.value); });
     }
   });
+  return styles;
+}
+
+test('minimal advocacy borders survive the application CSS build', async () => {
+  const styles = await builtStyles(render(h(Hashtags)));
   assert.equal(styles.get('font-size'), '0.875rem');
   assert.equal(styles.get('border'), '0');
   assert.equal(styles.get('padding-inline'), '0');
+});
+
+test('button variants survive the application CSS build', async () => {
+  const solid = await builtStyles(render(h(Button, { children: 'Search' })));
+  assert.match(solid.get('background-color')!, /^rgb\(11 79 217/);
+  assert.match(solid.get('color')!, /^rgb\(255 255 255/);
+  assert.equal(solid.get('height'), '2.75rem', 'Buttons and inputs share a height');
+  const ghost = await builtStyles(render(h(Button, { variant: 'ghost', children: 'Clear' })));
+  assert.equal(ghost.get('background-color'), 'transparent');
+});
+
+test('text colors meet WCAG AA contrast on the backgrounds they are used on', () => {
+  const luminance = (hex: string) => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    .reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const contrast = (a: string, b: string) => { const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y); return (light + 0.05) / (dark + 0.05); };
+  for (const text of ['ink', 'ink-2', 'ink-3', 'navy', 'navy-ink', 'error'] as const) for (const background of ['paper', 'paper-2', 'navy-tint'] as const) {
+    assert.ok(contrast(colors[text], colors[background]) >= 4.5, `${text} on ${background}`);
+  }
+  for (const background of ['navy', 'navy-2', 'navy-ink'] as const) assert.ok(contrast(colors.paper, colors[background]) >= 4.5, `white on ${background}`);
 });
 
 test('navigation has one set of links, an active page, and a reachable skip target', () => {
@@ -40,6 +66,7 @@ test('navigation has one set of links, an active page, and a reachable skip targ
   assert.match(html, /aria-current="page"[^>]*href="\/about"/);
   assert.equal((html.match(/href="\/about"/g) || []).length, 1);
   assert.match(html, /href="\/"[^>]*>Home<\/a>/);
+  for (const part of [html, render(h(StaticRouter, { location: '/', children: h(Footer) }))]) assert.match(part, /href="\/design"[^>]*>Design<\/a>/);
   assert.doesNotMatch(html, /href="\/people"/, 'Main navigation must not offer a duplicate browsing page');
   assert.doesNotMatch(html, /#OpenSALN|#PublicSALNNow/);
 });

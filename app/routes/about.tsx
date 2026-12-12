@@ -12,7 +12,7 @@ export default function About() {
     <section className="space-y-3"><h2>What is a SALN?</h2>
       <p>A Statement of Assets, Liabilities and Net Worth (SALN) records a person's declared assets, liabilities and net worth for a reporting period.</p>
       <p>The figures on this site reflect those declarations. They are not an independent assessment of an official's wealth.</p>
-      <Link className="text-primary-700 underline" to="/">Browse officials and their SALNs</Link>
+      <Link className="text-ed-navy underline" to="/">Browse officials and their SALNs</Link>
     </section>
     <section className="space-y-3"><h2>Reading the numbers</h2>
       <p>Each profile shows available SALN entries by year, with declared totals and recorded asset and liability items. Separate entries for the same year stay separate.</p>
@@ -26,7 +26,7 @@ export default function About() {
     </section>
     <section className="space-y-3"><h2>Suggest a source</h2>
       <p>Found a missing document or an error? Send a source URL and a short explanation. Submissions and optional contact details stay private while the source is checked.</p>
-      <Link className="text-primary-700 underline" to="/source-tip">Suggest a source</Link>
+      <Link className="text-ed-navy underline" to="/source-tip">Suggest a source</Link>
     </section>
   </main><Footer /></>;
 }
