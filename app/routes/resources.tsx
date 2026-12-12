@@ -2,9 +2,10 @@ import { Link } from 'react-router';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { PageMasthead } from '../components/layout/PageMasthead';
+import { pageMeta } from '../page-meta';
 
 export function meta() {
-  return [{ title: 'Resources | SALN Tracker PH' }, { name: 'description', content: 'SALN forms, source documents and guidance for reading declared totals.' }];
+  return pageMeta('Resources | SALN Tracker PH', 'SALN forms, source documents and guidance for reading declared totals.', { path: '/resources' });
 }
 export default function Resources() {
   return <><Header /><main id="main-content" tabIndex={-1}>

@@ -5,15 +5,31 @@ import { Footer } from '../components/layout/Footer';
 import { getArchive, readLegacyRecords } from '../archive/archive.server';
 import { PersonProfile } from '../components/PersonProfile';
 import { LegacyPersonProfile } from '../components/LegacyRecords';
+import { pageMeta } from '../page-meta';
 
 // Thrown exceptions can have no error headers. Only a successful loader opts in.
 export function headers({ loaderHeaders, errorHeaders }: Pick<Route.HeadersArgs, 'loaderHeaders' | 'errorHeaders'>) {
   return { 'Cache-Control': errorHeaders ? 'no-store' : loaderHeaders.get('Cache-Control') ?? 'no-store' };
 }
 
-export function meta({ data }: Pick<Route.MetaArgs, 'data'>) {
-  const name = data?.legacy?.name ?? data?.person?.person.canonicalName;
-  return [{ title: `${name ?? 'Person'} | SALN Tracker PH` }, { name: 'description', content: name ? `View SALN entries, declared assets, liabilities and net worth for ${name}.` : 'Browse public officials and their SALN entries.' }];
+export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'location' | 'error'>) {
+  const person = data?.person?.person;
+  const name = data?.legacy?.name ?? person?.canonicalName;
+  const slug = data?.legacy?.id ?? person?.slug;
+  if (error || !name || !slug) return pageMeta('Person | SALN Tracker PH', 'Browse public officials and their SALN entries.');
+
+  let description = `View the SALN Tracker PH profile for ${name}.`;
+  if (person && person.eligibility !== 'eligible') {
+    description = `View public-office details and supporting sources for ${name}.`;
+  } else if (data?.legacy?.saln_records.length || data?.person?.financialSummaries.length) {
+    description = `View SALN entries, declared assets, liabilities and net worth for ${name}.`;
+  } else if (data?.person?.sourceDocuments.length) {
+    description = `View SALN source documents for ${name}.`;
+  }
+  return pageMeta(`${name} | SALN Tracker PH`, description, {
+    path: `/official/${encodeURIComponent(slug)}`,
+    search: location.search,
+  });
 }
 export async function loader(args: Route.LoaderArgs) {
   const profile = await loadProfile(args);

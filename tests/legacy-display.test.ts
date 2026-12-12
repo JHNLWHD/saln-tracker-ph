@@ -222,7 +222,11 @@ test('home, directory and profile expose every migrated record without promoting
     const { data: detail } = await person({ ...args('/official/legacy-person'), params: { slug: 'legacy-person' } });
     assert.deepEqual(detail.legacy?.saln_records, legacy.profiles[0].saln_records);
     assert.ok(detail.legacy);
-    const metadata = profileMeta({ data: detail });
+    const location = { pathname: '/official/legacy-person', search: '?q=private&utm_source=private', hash: '', key: 'test', state: null };
+    const metadata = profileMeta({ data: detail, location });
+    assert.ok(metadata.some(tag => 'property' in tag && tag.property === 'og:url' && tag.content === 'https://saln.bettergov.ph/official/legacy-person'));
+    assert.ok(metadata.some(tag => 'property' in tag && tag.property === 'og:title' && tag.content === 'Legacy Person | SALN Tracker PH'));
+    assert.doesNotMatch(JSON.stringify(metadata), /private|must-not-publish/);
     assert.ok(metadata.some(tag => 'content' in tag && tag.content?.includes('SALN entries')));
     assert.ok(!metadata.some(tag => 'content' in tag && /Archive|Source Documents|Original tracker data/.test(tag.content ?? '')));
     await assert.rejects(person({ ...args('/official/short-slug?source=legacy'), params: { slug: 'short-slug' } }), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/legacy-person?source=legacy');
@@ -264,6 +268,10 @@ test('home, directory and profile expose every migrated record without promoting
     const { data: reviewed } = await person({ ...args('/official/canonical-person?view=reviewed'), params: { slug: 'canonical-person' } });
     assert.equal(reviewed.person?.person.eligibility, 'unverified');
     assert.deepEqual(reviewed.person?.financialSummaries, []);
+    const scope = profileMeta({ data: reviewed, location: { ...location, pathname: '/official/canonical-person', search: '?view=reviewed&utm_source=private' } });
+    assert.ok(scope.some(tag => 'property' in tag && tag.property === 'og:url' && tag.content === 'https://saln.bettergov.ph/official/canonical-person?view=reviewed'));
+    assert.ok(scope.some(tag => 'property' in tag && tag.property === 'og:title' && tag.content === 'Canonical Test Name | SALN Tracker PH'));
+    assert.doesNotMatch(JSON.stringify(scope), /net worth|private/);
     assert.equal((await exportPublicSnapshot(db)).snapshotJson, before.snapshotJson);
   } finally {
     await closeArchive(); client.close();

@@ -2,9 +2,10 @@ import { Link } from 'react-router';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { PageMasthead } from '../components/layout/PageMasthead';
+import { pageMeta } from '../page-meta';
 
 export function meta() {
-  return [{ title: 'About | SALN Tracker PH' }, { name: 'description', content: 'Learn about SALNs, declared totals and the sources behind SALN Tracker PH.' }];
+  return pageMeta('About | SALN Tracker PH', 'Learn about SALNs, declared totals and the sources behind SALN Tracker PH.', { path: '/about' });
 }
 export default function About() {
   return <><Header /><main id="main-content" tabIndex={-1}>
