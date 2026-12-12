@@ -103,7 +103,7 @@ async function checkPages(profiles: LegacyProfile[]) {
     assert.deepEqual(totals(card), latest.map(expectedTotals), `${profile.id}: Home totals by label`);
 
     const params = { slug: profile.id };
-    const data = await loadPerson(routeArgs({ request: new Request(`http://localhost${path}`), params, context: {} }, '/official/:slug'));
+    const { data } = await loadPerson(routeArgs({ request: new Request(`http://localhost${path}`), params, context: {} }, '/official/:slug'));
     assert.deepEqual(data.legacy, profile, `${profile.id}: profile loader must preserve every public field`);
     const html = render(path, createElement(Person, { loaderData: data, params, matches: [rootMatch, { id: 'routes/official.$slug', params, pathname: path, data, loaderData: data, handle: undefined }] }));
     assert.deepEqual(elements(html, 'h1').map(row => text(row.body)), [profile.name], `${profile.id}: profile name`);

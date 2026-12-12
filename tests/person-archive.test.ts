@@ -164,7 +164,7 @@ test("existing profile route reads reviewed metadata from a local SQL database",
     process.env.TURSO_DATABASE_URL = url;
     delete process.env.TURSO_AUTH_TOKEN;
     const { loader } = await import("../app/routes/official.$slug");
-    const result = await loader(routeArgs({ request: new Request("http://localhost/official/person-1"), params: { slug: "person-1" }, context: {} }, '/official/:slug'));
+    const { data: result } = await loader(routeArgs({ request: new Request("http://localhost/official/person-1"), params: { slug: "person-1" }, context: {} }, '/official/:slug'));
     assert.ok(result.person);
     assert.equal(result.person.person.canonicalName, "Sample Person");
     assert.equal('legacyPresentation' in result, false);

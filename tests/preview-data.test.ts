@@ -20,7 +20,7 @@ test('the configured local preview shows all saved Home and profile records with
     assert.equal(listing.legacy.profiles.length, 49);
     assert.equal(listing.legacy.profiles.reduce((count, profile) => count + profile.saln_records.length, 0), 129);
     for (const profile of baseline.profiles) {
-      const record = await official(routeArgs({ request: new Request(`http://localhost/official/${profile.id}`), params: { slug: profile.id }, context: {} }, '/official/:slug'));
+      const { data: record } = await official(routeArgs({ request: new Request(`http://localhost/official/${profile.id}`), params: { slug: profile.id }, context: {} }, '/official/:slug'));
       assert.deepEqual(record.legacy, profile);
     }
     listing.legacy.profiles[0].saln_records[0].net_worth = -123;
