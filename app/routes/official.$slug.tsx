@@ -1,4 +1,4 @@
-import { redirect } from 'react-router';
+import { data, redirect } from 'react-router';
 import type { Route } from './+types/official.$slug';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -6,16 +6,21 @@ import { getArchive, readLegacyRecords } from '../archive/archive.server';
 import { PersonProfile } from '../components/PersonProfile';
 import { LegacyPersonProfile } from '../components/LegacyRecords';
 
-// Let the browser reuse an intent prefetch for the click that follows.
-export function headers() {
-  return { 'Cache-Control': 'private, max-age=15' };
+// Thrown exceptions can have no error headers. Only a successful loader opts in.
+export function headers({ loaderHeaders, errorHeaders }: Pick<Route.HeadersArgs, 'loaderHeaders' | 'errorHeaders'>) {
+  return { 'Cache-Control': errorHeaders ? 'no-store' : loaderHeaders.get('Cache-Control') ?? 'no-store' };
 }
 
 export function meta({ data }: Pick<Route.MetaArgs, 'data'>) {
   const name = data?.legacy?.name ?? data?.person?.person.canonicalName;
   return [{ title: `${name ?? 'Person'} | SALN Tracker PH` }, { name: 'description', content: name ? `View SALN entries, declared assets, liabilities and net worth for ${name}.` : 'Browse public officials and their SALN entries.' }];
 }
-export async function loader({ params, request }: Route.LoaderArgs) {
+export async function loader(args: Route.LoaderArgs) {
+  const profile = await loadProfile(args);
+  return data(profile, { headers: { 'Cache-Control': 'private, max-age=15' } });
+}
+
+async function loadProfile({ params, request }: Route.LoaderArgs) {
   const findPerson = async () => (await getArchive()).findPersonBySlug(params.slug);
   let person: Awaited<ReturnType<typeof findPerson>> | undefined;
   if (new URL(request.url).searchParams.get('view') !== 'reviewed') {

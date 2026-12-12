@@ -73,7 +73,7 @@ test('legacy profiles without a stored slug keep their document ID routes and ne
     const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
     assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['neighbor', 'neighbor-slug'], ['collision-neighbor', 'fallback-0'], ['shared-one', 'shared-slug'], ['shared-two', 'shared-slug'], ['fallback-0', 'fallback-0'], ['fallback-1', 'fallback-1'], ['fallback-2', 'fallback-2']]);
     for (const { id } of documents) {
-      const result = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
+      const { data: result } = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
       assert.equal(result.legacy?.id, id);
     }
     await assert.rejects(person(routeArgs({ request: new Request('http://localhost/official/neighbor-slug?from=bookmark'), params: { slug: 'neighbor-slug' }, context: {} }, '/official/:slug')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/neighbor?from=bookmark');
@@ -97,7 +97,11 @@ test('default profiles are served from the legacy capture without reading review
     Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
     const { loader: person } = await import('../app/routes/official.$slug');
     const args = (slug: string, query = '') => routeArgs({ request: new Request(`http://localhost/official/${slug}${query}`), params: { slug }, context: {} }, '/official/:slug');
-    assert.equal((await person(args('only-legacy'))).legacy?.id, 'only-legacy');
+    const response = await person(args('only-legacy'));
+    assert.equal(response.data.legacy?.id, 'only-legacy');
+    const { headers } = await import('../app/routes/official.$slug');
+    const policy = headers({ loaderHeaders: new Headers(response.init?.headers), errorHeaders: undefined });
+    assert.equal(policy['Cache-Control'], 'private, max-age=15');
     await assert.rejects(person(args('only-slug', '?from=bookmark')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/only-legacy?from=bookmark');
   } finally {
     await closeArchive(); client.close();
@@ -106,13 +110,12 @@ test('default profiles are served from the legacy capture without reading review
   }
 });
 
-test('profile prefetch responses can be reused briefly by the browser only', async () => {
+test('failed profile prefetches must not be stored, even when an exception has no response headers', async () => {
   const { headers } = await import('../app/routes/official.$slug');
-  const policy = new Headers(headers()).get('Cache-Control') ?? '';
-  assert.match(policy, /\bprivate\b/);
-  assert.doesNotMatch(policy, /\b(no-store|no-cache|public)\b/);
-  const seconds = Number(policy.match(/\bmax-age=(\d+)/)?.[1]);
-  assert.ok(seconds > 0 && seconds <= 30);
+  for (const errorHeaders of [new Response('Not Found', { status: 404 }).headers, undefined]) {
+    const result = headers({ loaderHeaders: new Headers(), errorHeaders });
+    assert.equal(new Headers(result).get('Cache-Control'), 'no-store');
+  }
 });
 
 test('unusable legacy public profiles stay isolated while the complete raw capture remains intact', async () => {
@@ -138,7 +141,7 @@ test('unusable legacy public profiles stay isolated while the complete raw captu
     const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
     assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['healthy', 'healthy'], ['numeric-slug', 'numeric-slug'], ['boolean-slug', 'boolean-slug'], ['opaque-slug', 'opaque-slug']]);
     for (const id of ['healthy', 'numeric-slug', 'boolean-slug', 'opaque-slug']) {
-      const result = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
+      const { data: result } = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
       assert.equal(result.legacy?.id, id);
     }
     await assert.rejects(person(routeArgs({ request: new Request('http://localhost/official/nameless'), params: { slug: 'nameless' }, context: {} }, '/official/:slug')), error => error instanceof Response && error.status === 404);
@@ -216,7 +219,7 @@ test('home, directory and profile expose every migrated record without promoting
     for (const path of ['/people?q=a&q=b', '/people?amount=1', '/people?view=unknown']) await assert.rejects(people(args(path)), error => error instanceof Response && error.status === 400);
     for (const path of ['/?q=a&q=b', '/?q=' + 'a'.repeat(129), '/?view=unknown', '/?view=reviewed&view=reviewed']) await assert.rejects(home(args(path)), error => error instanceof Response && error.status === 400);
     await assert.rejects(home(args('/?q=Legacy&view=reviewed')), error => error instanceof Response && error.status === 302 && error.headers.get('Location') === '/people?q=Legacy&view=reviewed');
-    const detail = await person({ ...args('/official/legacy-person'), params: { slug: 'legacy-person' } });
+    const { data: detail } = await person({ ...args('/official/legacy-person'), params: { slug: 'legacy-person' } });
     assert.deepEqual(detail.legacy?.saln_records, legacy.profiles[0].saln_records);
     assert.ok(detail.legacy);
     const metadata = profileMeta({ data: detail });
@@ -236,7 +239,7 @@ test('home, directory and profile expose every migrated record without promoting
     assert.doesNotMatch(listingHtml, /Totals not transcribed|Old capture/);
     assert.equal((listingHtml.match(/No SALN entries recorded/g) ?? []).length, 3);
     for (const id of ['without-records', 'opaque-records', 'null-records']) {
-      const detail = await person({ ...args(`/official/${id}`), params: { slug: id } });
+      const { data: detail } = await person({ ...args(`/official/${id}`), params: { slug: id } });
       assert.ok(detail.legacy);
       assert.equal(detail.legacy.id, id);
       assert.deepEqual(detail.legacy.saln_records, []);
@@ -258,7 +261,7 @@ test('home, directory and profile expose every migrated record without promoting
       const html = render(createElement(LegacyPersonProfile, { profile: { ...detail.legacy, saln_records: [{ ...detail.legacy.saln_records[0], source_url: source }] } }));
       assert.doesNotMatch(html, /View source/, 'Unsafe source references must remain plain text');
     }
-    const reviewed = await person({ ...args('/official/canonical-person?view=reviewed'), params: { slug: 'canonical-person' } });
+    const { data: reviewed } = await person({ ...args('/official/canonical-person?view=reviewed'), params: { slug: 'canonical-person' } });
     assert.equal(reviewed.person?.person.eligibility, 'unverified');
     assert.deepEqual(reviewed.person?.financialSummaries, []);
     assert.equal((await exportPublicSnapshot(db)).snapshotJson, before.snapshotJson);
