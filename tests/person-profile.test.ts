@@ -35,6 +35,9 @@ test('Person profile shows supported identity, Tenure evidence, and partial date
   assert.match(html, /Supports: Person, Office, Start date, Assumption Method/);
   assert.doesNotMatch(html, /Supports:[^<]*(?:startDate|assumptionMethod)/);
   assert.match(html, /No SALN documents available/);
+  const card = html.slice(html.indexOf('Latest declared totals'), html.indexOf('Identity and roster details'));
+  assert.ok(card.includes('<p>No SALN documents available.</p>'));
+  assert.doesNotMatch(html, /Inspect the Source Documents below/);
   assert.match(html, /does not establish that the Person failed to file/);
   assert.doesNotMatch(html, /2022-01-01|Present|Current official|Former official|₱0/);
 });
@@ -108,6 +111,7 @@ test('Document-only Filing shows provenance and separate stable open/download ac
   assert.match(html, /Acquired from the custodian publication/);
   assert.match(html, /href="https:\/\/example.org\/source.pdf"/);
   assert.match(html, /Document only/);
+  assert.match(html, /<p>Totals not transcribed\. Inspect the Source Documents below\.<\/p>/);
   assert.match(html, /No reviewed summary totals are available for this Filing/);
   assert.ok(html.includes(`href="${route}">Open<span class="sr-only"> sample-saln.pdf</span>`));
   assert.ok(html.includes(`href="${route}?download=1" download="sample-saln.pdf">Download<span class="sr-only"> sample-saln.pdf</span>`));
