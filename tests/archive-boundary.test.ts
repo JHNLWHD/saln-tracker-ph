@@ -1,4 +1,4 @@
-import { routeArgs } from './route-args';
+import { routeArgs, settled } from './route-args';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLocalArchive } from "../app/archive/local";
@@ -20,7 +20,7 @@ test("route loaders run locally without Firebase and preserve the missing-profil
   try {
     const { loader: homeLoader } = await import("../app/routes/home");
     const { loader: profileLoader } = await import("../app/routes/official.$slug");
-    assert.deepEqual(await homeLoader(routeArgs({ request: new Request("http://localhost/"), params: {}, context: {} }, '/')), {
+    assert.deepEqual(await settled(await homeLoader(routeArgs({ request: new Request("http://localhost/"), params: {}, context: {} }, '/'))), {
       archive: { rosters: [], recentlyAdded: [] },
     });
     await assert.rejects(

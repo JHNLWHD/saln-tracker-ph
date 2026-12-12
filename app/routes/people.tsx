@@ -8,13 +8,17 @@ import { PageMasthead } from '../components/layout/PageMasthead';
 import { EmptyState, TextField } from '../components/ui/Archive';
 import { Button } from '../components/ui/Button';
 import { PersonRow } from '../components/PersonRow';
+import { deferred, Streamed, type Streamable } from '../components/PendingPage';
+import type { DirectoryFilters, DirectoryResult } from '../archive/types';
+
+type Results = { filters: DirectoryFilters; directory: DirectoryResult };
 
 export function meta({ data }: Route.MetaArgs) {
   const query = data?.filters?.q;
   return [{ title: `${query ? `Find ${query}` : 'Browse officials'} | SALN Tracker PH` }, { name: 'description', content: 'Find public officials, SALN documents and reporting periods.' }, { name: 'robots', content: 'noindex,follow' }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs): Promise<Streamable<Results, { filters: DirectoryFilters }>> {
   const params = new URL(request.url).searchParams;
   const view = params.get('view');
   if (params.getAll('view').length > 1 || (view !== null && view !== 'reviewed')) throw new Response('Invalid directory view', { status: 400 });
@@ -26,14 +30,23 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (view !== 'reviewed' && [...params.keys()].every(key => key === 'q')) {
     throw redirect(`/${params.size ? `?${params}` : ''}`, 301);
   }
-  return { filters, directory: await (await getArchive()).browsePeople(filters) };
+  const archive = await getArchive();
+  return { filters, pending: deferred(archive.browsePeople(filters).then(directory => ({ filters, directory }))) };
+}
+// Awaiting here keeps a slow client navigation pending, so the delayed placeholders cover it instead of flashing.
+export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs): Promise<Streamable<Results, { filters: DirectoryFilters }>> {
+  const data = await serverLoader();
+  return data.pending ? await data.pending : data;
 }
 
 export default function People({ loaderData }: Route.ComponentProps) {
+  return <><Header />{loaderData.pending ? <Streamed resolve={loaderData.pending}>{results => <Directory {...results} />}</Streamed> : <><main id="main-content" tabIndex={-1}><Directory {...loaderData} /></main><Footer /></>}</>;
+}
+
+function Directory({ filters, directory }: Results) {
   const loading = useNavigation().state !== 'idle';
-  const { filters, directory } = loaderData;
   const pages = Math.max(1, Math.ceil(directory.total / directory.pageSize));
-  return <><Header /><main id="main-content" tabIndex={-1}>
+  return <>
     <PageMasthead title="Find and browse People" lede="Explore declared totals and available SALN documents. Profiles with documents appear first."><Link className="inline-flex min-h-11 items-center text-ed-navy underline" to="/">Browse all officials</Link></PageMasthead>
     <div className="archive-container space-y-6 py-8 md:py-10">
     <Form method="get" action="/people" className="space-y-4" key={JSON.stringify(filters)} aria-label="Directory filters">
@@ -52,16 +65,16 @@ export default function People({ loaderData }: Route.ComponentProps) {
       <div className="flex items-center gap-4 pb-4"><Button type="submit" variant="ghost" loading={loading}>Apply filters</Button><Link className="underline text-ed-navy" to="/people?view=reviewed">Clear filters</Link></div>
       </details>
     </Form>
-    <div role="status" aria-live="polite">{loading ? 'Loading results…' : `${directory.total} matching ${directory.total === 1 ? 'Person' : 'People'}`}</div>
+    <div role="status" aria-live="polite">{directory.total} matching {directory.total === 1 ? 'Person' : 'People'}</div>
     <section aria-label="Directory results" aria-busy={loading}>
       {directory.rows.length ? <div className="border-t border-ed-ink">{directory.rows.map(person => <PersonRow key={person.id} person={person} />)}</div> : <EmptyState title="No matching People"><p>Try another name or remove a filter. This result does not establish a failure to file.</p></EmptyState>}
     </section>
     {pages > 1 && <nav aria-label="Directory pages" className="flex gap-6"><p>Page {directory.page} of {pages}</p>{directory.page > 1 && <Link className="underline" to={directoryHref(filters, directory.page - 1, 'reviewed')}>Previous page</Link>}{directory.page < pages && <Link className="underline" to={directoryHref(filters, directory.page + 1, 'reviewed')}>Next page</Link>}</nav>}
     </div>
-  </main><Footer /></>;
+  </>;
 }
 
 export function ErrorBoundary() {
   const error = useRouteError();
-  return <><Header /><main id="main-content" tabIndex={-1}><PageMasthead title={isRouteErrorResponse(error) && error.status === 400 ? 'Invalid directory filters' : 'Directory temporarily unavailable'} /><div className="archive-container space-y-3 py-8 md:py-10"><p>Check the filters or try again later.</p><Link className="underline" to="/people">Browse officials</Link></div></main><Footer /></>;
+  return <><Header /><main id="main-content" tabIndex={-1}><PageMasthead title={isRouteErrorResponse(error) && error.status === 400 ? 'Invalid directory filters' : 'Directory temporarily unavailable'} /><div className="archive-container space-y-3 py-8 md:py-10"><p>Check the filters or try again later.</p><a className="mr-6 underline" href="">Try again</a><Link className="underline" to="/people">Browse officials</Link></div></main><Footer /></>;
 }

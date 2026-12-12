@@ -5,7 +5,7 @@ import baseline from './fixtures/legacy-public-2026-10-18.json';
 import { loader as home } from '../app/routes/home';
 import { loader as official } from '../app/routes/official.$slug';
 import { readLegacyRecords } from '../app/db/legacy.server';
-import { routeArgs } from './route-args';
+import { routeArgs, settled } from './route-args';
 
 test('the configured local preview shows all saved Home and profile records without a database', async () => {
   const settings = { ARCHIVE_ENVIRONMENT: 'preview', ARCHIVE_ADAPTER: 'local', TURSO_DATABASE_URL: undefined };
@@ -14,7 +14,7 @@ test('the configured local preview shows all saved Home and profile records with
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   try {
-    const listing = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+    const listing = await settled(await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/')));
     assert.ok(listing.legacy, 'The configured preview must load the saved public records');
     assert.deepEqual(listing.legacy, { capturedAt: baseline.capturedAt, profiles: baseline.profiles });
     assert.equal(listing.legacy.profiles.length, 49);

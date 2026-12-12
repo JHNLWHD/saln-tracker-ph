@@ -138,6 +138,14 @@
   .advocacy-panel a { @apply font-semibold text-ed-navy underline; }
   .advocacy-tags { @apply inline-block border-l-2 border-ed-navy py-3 text-sm; padding-inline: 0.75rem; }
   .advocacy-tags-minimal { border: 0; padding-inline: 0; }
+
+  .skeleton { @apply block animate-pulse bg-ed-rule; }
+  .page-masthead-hero .skeleton { @apply bg-white/25; }
+  /* Covers the old page from below the header, or from the top of the window once scrolled past it.
+     It takes no height and hides rather than removes the old content, so scroll positions are unchanged. */
+  .pending-layer { @apply sticky top-0 z-50 h-0; }
+  .pending-layer > div { @apply h-screen overflow-hidden bg-ed-paper; }
+  .pending-layer ~ main > *, .pending-layer ~ #main-content > *, .pending-layer ~ footer { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {

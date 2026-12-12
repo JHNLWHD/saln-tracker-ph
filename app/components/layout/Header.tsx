@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router';
+import { PendingLayer } from '../PendingPage';
 
 export function Header() {
   return (
@@ -23,6 +24,7 @@ export function Header() {
           </div>
         </div>
       </header>
+      <PendingLayer />
     </>
   );
 }

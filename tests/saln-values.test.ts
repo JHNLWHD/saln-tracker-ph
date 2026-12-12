@@ -1,4 +1,4 @@
-import { routeArgs } from './route-args';
+import { routeArgs, settled } from './route-args';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -82,7 +82,7 @@ async function withCopiedProfiles(profiles: LegacyProfile[], check: () => Promis
 }
 
 async function checkPages(profiles: LegacyProfile[]) {
-  const homeData = await loadHome(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+  const homeData = await settled(await loadHome(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/')));
   assert.deepEqual(homeData.legacy?.profiles, profiles, 'Home must preserve every public Firebase field and entry');
   const homeHtml = render('/', createElement(Home, { loaderData: homeData, params: {}, matches: [rootMatch, { id: 'routes/home', params: {}, pathname: '/', data: homeData, loaderData: homeData, handle: undefined }] }));
   const cards = elements(homeHtml, 'article');
