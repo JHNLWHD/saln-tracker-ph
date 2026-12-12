@@ -116,7 +116,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
           <div><h2 id={`${id}-latest-totals`} className="text-lg">Latest declared totals</h2>
             {latest.length === 1 && <p className="archive-muted mt-1 text-sm">Reporting Date: <EvidenceDate date={latest[0].reportingDate} /></p>}
           </div>
-          {latest.length === 1 ? <><FinancialSummary summary={latest[0].summary} documents={record.sourceDocuments} /><a className="inline-flex min-h-11 items-center text-sm font-semibold text-ed-navy underline" href={`#${id}-filing-${latest[0].summary.filingId}`}>View this Filing and Source Documents</a></> : <p>{latest.length > 1 ? 'Multiple SALN entries; inspect the separate filings below.' : 'Totals not transcribed. Inspect the Source Documents below.'}</p>}
+          {latest.length === 1 ? <><FinancialSummary summary={latest[0].summary} documents={record.sourceDocuments} /><a className="inline-flex min-h-11 items-center text-sm font-semibold text-ed-navy underline" href={`#${id}-filing-${latest[0].summary.filingId}`}>View this Filing and Source Documents</a></> : <p>{latest.length > 1 ? 'Multiple SALN entries; inspect the separate filings below.' : record.sourceDocuments.length > 0 ? 'Totals not transcribed. Inspect the Source Documents below.' : 'No SALN documents available.'}</p>}
         </section>}
         <details className="text-sm"><summary className="cursor-pointer py-2 underline text-ed-navy">Identity and roster details</summary><div className="mt-3 space-y-4">
         <dl className="space-y-1"><dt>Canonical Name</dt><dd>{person.canonicalName}</dd></dl>
