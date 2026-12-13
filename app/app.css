@@ -129,6 +129,7 @@
   .archive-field label { @apply font-semibold; }
   .archive-field label span, .archive-field > p { @apply font-normal; }
   .archive-input { @apply h-11 w-full border border-ed-ink bg-ed-paper px-3 text-base text-ed-ink; }
+  .archive-input::placeholder { @apply text-slate-500 opacity-100; }
   textarea.archive-input { @apply h-auto py-2.5; }
   .archive-input[aria-invalid='true'] { @apply border-2 border-ed-error; }
   .archive-field-error { @apply text-ed-error; }
