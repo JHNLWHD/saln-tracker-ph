@@ -26,6 +26,10 @@ function LegacySourceLinks({ reference }: { reference: string }) {
   return links.length ? <>{links.map((href, index) => <p key={`${index}:${href}`}><a className="inline-flex min-h-11 items-center break-all font-semibold text-ed-navy underline" href={href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
 }
 
+const filingNotes: Record<string, Record<number, React.ReactNode>> = {
+  'sara-zimmerman-duterte': { 2025: <>Note: The filing date above was recorded incorrectly. The PDF shows this SALN was sworn on April 27, 2026, and lists total assets of ₱122,797,727.20. This is the original 2025 SALN. An amended version, sworn on June 26, 2026, is not on this site yet (<a className="font-semibold text-ed-navy underline" href="https://www.gmanetwork.com/news/topstories/nation/1011660/escudero-vp-sara-filed-amended-saln-after-marking-of-evidence-in-impeachment-trial/story/" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">GMA News</a>).</> },
+};
+
 const agencyNames = new Map([['EXECUTIVE', 'Executive Branch'], ['LEGISLATIVE', 'Legislative Branch'], ['CONSTITUTIONAL_COMMISSION', 'Constitutional Commissions'], ['JUDICIARY', 'Judiciary']]);
 const statusNames = new Map([['active', 'Current officials'], ['inactive', 'Former officials']]);
 const positionRanks = new Map([['president', 0], ['vice president', 1], ['chairman', 0], ['chairperson', 0], ['ombudsman', 0], ['commissioner', 1]]);
@@ -87,7 +91,8 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
     {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
     {records.map(({ record, index }) => <section id={`legacy-entry-${index + 1}`} key={index} aria-labelledby={`legacy-year-${index}`} className="entry-row">
       <header className="space-y-2"><h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
-        <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p></header>
+        <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
+        {filingNotes[profile.id]?.[record.year] && <p className="max-w-2xl text-sm">{filingNotes[profile.id][record.year]}</p>}</header>
       <div className="min-w-0 space-y-5">
       <LegacyTotals record={record} />
       {record.source_url ? <div className="space-y-1"><LegacySourceLinks reference={record.source_url} /><p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}

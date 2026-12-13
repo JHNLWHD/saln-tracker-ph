@@ -123,7 +123,7 @@ async function checkPages(profiles: LegacyProfile[]) {
       const expectedLinks = record.source_url === issueSources.join('')
         ? issueSources.map((href, index) => [`View source ${index + 1}`, href])
         : record.source_url ? [['View source', record.source_url]] : [];
-      assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
+      assert.deepEqual(elements(entry, 'a').filter(link => text(link.body) !== 'GMA News').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {
         const originalParagraphs = elements(entry, 'p').map(row => content(row.body));
         assert.ok(originalParagraphs.includes(record.source_url), `${label}: source reference`);

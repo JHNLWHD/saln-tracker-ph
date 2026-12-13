@@ -297,3 +297,18 @@ test('legacy totals and items format fractional-cent and large finite amounts', 
     assert.equal(listing.split(expected).length - 1, 3, 'Directory totals use the same currency text');
   }
 });
+
+test('the 2025 Sara Duterte entry carries one filing-date note and keeps its recorded values', () => {
+  const render = (profile: LegacyProfile) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+  const sara = baseline.profiles.find(p => p.id === 'sara-zimmerman-duterte') as LegacyProfile;
+  const html = render(sara);
+  const note = 'The filing date above was recorded incorrectly. The PDF shows this SALN was sworn on April 27, 2026, and lists total assets of ₱122,797,727.20.';
+  assert.equal(html.split('Note: ').length - 1, 1);
+  assert.ok(html.includes(note) && html.includes('is not on this site yet ('));
+  assert.match(html, /<a [^>]*href="https:\/\/www\.gmanetwork\.com\/news\/topstories\/nation\/1011660\/[^"]*"[^>]*target="_blank" rel="noopener noreferrer"[^>]*>GMA News<\/a>/);
+  assert.ok(html.includes('Filing date: 2027-04-26') && html.includes('₱122,797,727.00'));
+  const entry = (i: number) => html.match(new RegExp(`<section\\b[^>]*id="legacy-entry-${i}"[^>]*>([\\s\\S]*?)</section>`))?.[1] ?? '';
+  const noted = sara.saln_records.filter((_, i) => entry(i + 1).includes('Note: ')).map(r => r.year);
+  assert.deepEqual(noted, [2025]);
+  assert.ok(!render(baseline.profiles.find(p => p.id === 'rodrigo-roa-duterte') as LegacyProfile).includes('Note: '));
+});
