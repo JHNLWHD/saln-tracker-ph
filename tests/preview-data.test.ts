@@ -55,3 +55,23 @@ test('a Netlify PR preview without Archive settings is built to use the saved pu
     assert.ok(!('process.env.ARCHIVE_ENVIRONMENT' in defined) && !('process.env.ARCHIVE_ADAPTER' in defined), JSON.stringify(other));
   }
 });
+
+test('Home search finds agencies by short name in the saved preview data', async () => {
+  const saved = [process.env.ARCHIVE_ENVIRONMENT, process.env.ARCHIVE_ADAPTER];
+  process.env.ARCHIVE_ENVIRONMENT = 'preview';
+  process.env.ARCHIVE_ADAPTER = 'local';
+  try {
+    const find = async (q: string) => (await (await home(routeArgs({ request: new Request(`http://localhost/?q=${encodeURIComponent(q)}`), params: {}, context: {} }, '/'))).data.records).legacy?.profiles.map((profile: { id: string }) => profile.id) ?? [];
+    for (const [short, full, count] of [['comelec', 'Commission on Elections', 7], ['COA', 'Commission on Audit', 3], ['csc', 'Civil Service Commission', 5], ['CHR', 'Commission on Human Rights', 1]] as const) {
+      const ids = await find(short);
+      assert.equal(ids.length, count, short);
+      assert.deepEqual(ids, await find(full), short);
+    }
+    assert.equal((await find('senator')).length, 27);
+    assert.equal((await find('zzqx')).length, 0);
+  } finally {
+    for (const [key, value] of [['ARCHIVE_ENVIRONMENT', saved[0]], ['ARCHIVE_ADAPTER', saved[1]]] as const) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
