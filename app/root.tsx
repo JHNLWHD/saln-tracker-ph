@@ -14,7 +14,7 @@ import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
 import { EmptyState } from "./components/ui/Archive";
 import { PageMasthead } from "./components/layout/PageMasthead";
-import { PendingNavigation } from "./components/PendingPage";
+import { NavigationStatus } from "./components/Loading";
 
 export const links: Route.LinksFunction = () => [
   { rel: "stylesheet", href: stylesheet },
@@ -37,7 +37,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        <PendingNavigation>{children}</PendingNavigation>
+        {children}
+        <NavigationStatus />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -70,7 +71,6 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = "The page could not load";
   let details = "An unexpected error occurred.";
   let stack: string | undefined;
-  const missing = isRouteErrorResponse(error) && error.status === 404;
 
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? "Page not found" : "The page could not load";
@@ -89,7 +89,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <main id="main-content" tabIndex={-1}>
         <PageMasthead title={message} />
         <div className="archive-container py-8 md:py-10">
-          <EmptyState title="Try another page" action={<>{!missing && <a className="mr-6" href="">Try again</a>}<a href="/">Return Home</a></>}>
+          <EmptyState title="Try another page" action={<a href="/">Return Home</a>}>
             <p>{details}</p>
           </EmptyState>
           {stack && (

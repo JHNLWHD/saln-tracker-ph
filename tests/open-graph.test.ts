@@ -14,8 +14,8 @@ const origin = 'https://saln.bettergov.ph';
 
 test('public pages share their own title, description and clean destination with one large preview', () => {
   const pages = [
-    ['/', home({ data: { legacy, query: '' }, location })],
-    ['/?view=reviewed', home({ data: { archive: { rosters: [], recentlyAdded: [] } }, location: { ...location, search: '?view=reviewed&utm_source=private' } })],
+    ['/', home({ data: { query: '', records: { legacy } }, location })],
+    ['/?view=reviewed', home({ data: { query: '', records: { archive: { rosters: [], recentlyAdded: [] } } }, location: { ...location, search: '?view=reviewed&utm_source=private' } })],
     ['/about', about()],
     ['/resources', resources()],
   ] as const;
@@ -51,7 +51,7 @@ test('the public PNG matches the declared image dimensions', async () => {
 });
 
 test('search, private and noindex pages retain robots directives without previews', () => {
-  const search = home({ data: { legacy, query: 'private' }, location });
+  const search = home({ data: { query: 'private', records: { legacy } }, location });
   for (const [tags, robots] of [[search, 'noindex,follow'], [sourceTip(), 'noindex,nofollow'], [design(), 'noindex'], [notFound(), 'noindex']] as const) {
     assert.ok(tags.some(tag => 'name' in tag && tag.name === 'robots' && tag.content === robots));
     assert.doesNotMatch(JSON.stringify(tags), /og:|twitter:/);

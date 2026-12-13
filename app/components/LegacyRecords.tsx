@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
 import { FinancialTotals } from './FinancialTotals';
 import { formatAmount } from '../archive/financial';
@@ -48,21 +48,19 @@ function LegacyRow({ profile }: { profile: LegacyProfile }) {
 }
 
 export function LegacyDirectory({ data, query = '' }: { data: LegacyData; query?: string }) {
-  const navigate = useNavigate();
   const count = data.profiles.reduce((total, profile) => total + profile.saln_records.length, 0);
   const statuses = [...new Set([...statusNames.keys(), ...data.profiles.map(profile => profile.status ?? '')])];
   const agencies = [...new Set([...agencyNames.keys(), ...data.profiles.map(profile => profile.agency ?? '')])];
   return <>
     <PageMasthead variant="hero" title="Explore declared assets and net worth" lede="Browse public officials and open their SALN entries and sources.">
-      {/* A plain GET form without scripts. With them, the same URL loads without leaving the page. */}
-      <form key={query} method="get" action="/" onSubmit={event => { event.preventDefault(); navigate(`/?${new URLSearchParams({ q: String(new FormData(event.currentTarget).get('q') ?? '') })}`); }} className="flex max-w-2xl flex-wrap items-end gap-3" aria-label="Search SALNs">
+      <form key={query} method="get" action="/" className="flex max-w-2xl flex-wrap items-end gap-3" aria-label="Search SALNs">
         <div className="w-full sm:min-w-0 sm:flex-1"><TextField id="legacy-query" name="q" label="Name, position or agency" type="search" maxLength={128} defaultValue={query} /></div>
         <Button type="submit">Search</Button>{query && <Link to="/" className="inline-flex min-h-11 items-center">Clear search</Link>}
       </form>
     </PageMasthead>
     <div className="archive-container space-y-6 py-8 md:py-10">
     <p className="text-lg font-semibold" role="status">{data.profiles.length} {data.profiles.length === 1 ? 'profile' : 'profiles'} · {count} SALN {count === 1 ? 'entry' : 'entries'}{query && ' matching your search'}</p>
-    {data.profiles.length ? <div key={query} aria-label="Officials" className="space-y-8">{statuses.map(status => {
+    {data.profiles.length ? <div aria-label="Officials" className="space-y-8">{statuses.map(status => {
       const profiles = data.profiles.filter(profile => (profile.status ?? '') === status);
       if (!profiles.length) return null;
       const title = statusNames.get(status) ?? (status ? `Recorded status: ${status}` : 'Status not recorded');
