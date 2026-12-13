@@ -14,7 +14,7 @@ test('the configured local preview shows all saved Home and profile records with
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   try {
-    const listing = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+    const listing = await (await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'))).data.records;
     assert.ok(listing.legacy, 'The configured preview must load the saved public records');
     assert.deepEqual(listing.legacy, { capturedAt: baseline.capturedAt, profiles: baseline.profiles });
     assert.equal(listing.legacy.profiles.length, 49);

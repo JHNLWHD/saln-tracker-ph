@@ -8,6 +8,11 @@ import { PageMasthead } from '../components/layout/PageMasthead';
 import { EmptyState, TextField } from '../components/ui/Archive';
 import { Button } from '../components/ui/Button';
 import { PersonRow } from '../components/PersonRow';
+import { Streamed } from '../components/Loading';
+import { directVisit, keep, stream } from '../page-data';
+import type { DirectoryFilters, DirectoryResult } from '../archive/types';
+
+export { headers } from '../page-data';
 
 export function meta({ data }: Route.MetaArgs) {
   const query = data?.filters?.q;
@@ -26,14 +31,22 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (view !== 'reviewed' && [...params.keys()].every(key => key === 'q')) {
     throw redirect(`/${params.size ? `?${params}` : ''}`, 301);
   }
-  return { filters, directory: await (await getArchive()).browsePeople(filters) };
+  const directory = (await getArchive()).browsePeople(filters);
+  return keep(request, { filters, directory: directVisit(request) ? stream(directory) : await directory });
 }
 
 export default function People({ loaderData }: Route.ComponentProps) {
+  const { filters } = loaderData;
+  return <>
+    <Header />
+    <Streamed records={loaderData.directory}>{directory => <Directory filters={filters} directory={directory} />}</Streamed>
+  </>;
+}
+
+function Directory({ filters, directory }: { filters: DirectoryFilters; directory: DirectoryResult }) {
   const loading = useNavigation().state !== 'idle';
-  const { filters, directory } = loaderData;
   const pages = Math.max(1, Math.ceil(directory.total / directory.pageSize));
-  return <><Header /><main id="main-content" tabIndex={-1}>
+  return <>
     <PageMasthead title="Find and browse People" lede="Explore declared totals and available SALN documents. Profiles with documents appear first."><Link className="inline-flex min-h-11 items-center text-ed-navy underline" to="/">Browse all officials</Link></PageMasthead>
     <div className="archive-container space-y-6 py-8 md:py-10">
     <Form method="get" action="/people" className="space-y-4" key={JSON.stringify(filters)} aria-label="Directory filters">
@@ -58,7 +71,7 @@ export default function People({ loaderData }: Route.ComponentProps) {
     </section>
     {pages > 1 && <nav aria-label="Directory pages" className="flex gap-6"><p>Page {directory.page} of {pages}</p>{directory.page > 1 && <Link className="underline" to={directoryHref(filters, directory.page - 1, 'reviewed')}>Previous page</Link>}{directory.page < pages && <Link className="underline" to={directoryHref(filters, directory.page + 1, 'reviewed')}>Next page</Link>}</nav>}
     </div>
-  </main><Footer /></>;
+  </>;
 }
 
 export function ErrorBoundary() {

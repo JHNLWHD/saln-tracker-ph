@@ -70,7 +70,7 @@ test('legacy profiles without a stored slug keep their document ID routes and ne
     Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
     const { loader: home } = await import('../app/routes/home');
     const { loader: person } = await import('../app/routes/official.$slug');
-    const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+    const loaded = await (await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'))).data.records;
     assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['neighbor', 'neighbor-slug'], ['collision-neighbor', 'fallback-0'], ['shared-one', 'shared-slug'], ['shared-two', 'shared-slug'], ['fallback-0', 'fallback-0'], ['fallback-1', 'fallback-1'], ['fallback-2', 'fallback-2']]);
     for (const { id } of documents) {
       const { data: result } = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
@@ -101,7 +101,7 @@ test('default profiles are served from the legacy capture without reading review
     assert.equal(response.data.legacy?.id, 'only-legacy');
     const { headers } = await import('../app/routes/official.$slug');
     const policy = headers({ loaderHeaders: new Headers(response.init?.headers), errorHeaders: undefined });
-    assert.equal(policy['Cache-Control'], 'private, max-age=15');
+    assert.equal(policy['Cache-Control'], 'private, max-age=300');
     await assert.rejects(person(args('only-slug', '?from=bookmark')), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === '/official/only-legacy?from=bookmark');
   } finally {
     await closeArchive(); client.close();
@@ -138,7 +138,7 @@ test('unusable legacy public profiles stay isolated while the complete raw captu
     Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
     const { loader: home } = await import('../app/routes/home');
     const { loader: person } = await import('../app/routes/official.$slug');
-    const loaded = await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
+    const loaded = await (await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'))).data.records;
     assert.deepEqual(loaded.legacy?.profiles.map(row => [row.id, row.slug]), [['healthy', 'healthy'], ['numeric-slug', 'numeric-slug'], ['boolean-slug', 'boolean-slug'], ['opaque-slug', 'opaque-slug']]);
     for (const id of ['healthy', 'numeric-slug', 'boolean-slug', 'opaque-slug']) {
       const { data: result } = await person(routeArgs({ request: new Request(`http://localhost/official/${id}`), params: { slug: id }, context: {} }, '/official/:slug'));
@@ -202,7 +202,7 @@ test('home, directory and profile expose every migrated record without promoting
     const { loader: people } = await import('../app/routes/people');
     const { loader: person, meta: profileMeta } = await import('../app/routes/official.$slug');
     const args = (path: string) => (routeArgs({ request: new Request(`http://localhost${path}`), params: {}, context: {} }, path.startsWith('/official/') ? '/official/:slug' : path.split('?')[0]));
-    const homeData = await home(args('/'));
+    const homeData = await (await home(args('/'))).data.records;
     const legacy = homeData.legacy;
     assert.ok(legacy, 'Home must expose the migrated data instead of only the reviewed subset');
     assert.equal(legacy.profiles.length, 4);
@@ -211,11 +211,11 @@ test('home, directory and profile expose every migrated record without promoting
     assert.equal(legacy.profiles[0].name, 'Legacy Person', 'Only the latest capture is displayed');
     assert.deepEqual(legacy.profiles[0].saln_records.map(row => row.net_worth), [1375378062.74, 987.65]);
     assert.ok(!JSON.stringify(homeData).includes('must-not-publish'));
-    const listing = await home(args('/?q=Commissioner'));
+    const listing = await (await home(args('/?q=Commissioner'))).data.records;
     assert.equal(listing.legacy?.profiles.length, 1);
-    assert.equal((await home(args('/?q=absent'))).legacy?.profiles.length, 0);
+    assert.equal((await (await home(args('/?q=absent'))).data.records).legacy?.profiles.length, 0);
     for (const [path, target] of [['/people', '/'], ['/people?q=Commissioner', '/?q=Commissioner'], ['/people?q=Legacy+Person', '/?q=Legacy+Person']]) await assert.rejects(people(args(path)), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === target);
-    assert.equal((await people(args('/people?view=reviewed'))).directory?.total, 0);
+    assert.equal((await (await people(args('/people?view=reviewed'))).data.directory).total, 0);
     for (const path of ['/people?q=a&q=b', '/people?amount=1', '/people?view=unknown']) await assert.rejects(people(args(path)), error => error instanceof Response && error.status === 400);
     for (const path of ['/?q=a&q=b', '/?q=' + 'a'.repeat(129), '/?view=unknown', '/?view=reviewed&view=reviewed']) await assert.rejects(home(args(path)), error => error instanceof Response && error.status === 400);
     await assert.rejects(home(args('/?q=Legacy&view=reviewed')), error => error instanceof Response && error.status === 302 && error.headers.get('Location') === '/people?q=Legacy&view=reviewed');
@@ -249,7 +249,7 @@ test('home, directory and profile expose every migrated record without promoting
       assert.deepEqual(detail.legacy.saln_records, []);
     }
     assert.match(listingHtml, /<form[^>]*action="\/"/);
-    const searchHtml = render(createElement(LegacyDirectory, { data: listing.legacy!, query: listing.query }));
+    const searchHtml = render(createElement(LegacyDirectory, { data: listing.legacy!, query: 'Commissioner' }));
     assert.match(searchHtml, /<details[^>]*open=""/, 'Search results must expand their matching branch');
     const detailHtml = render(createElement(LegacyPersonProfile, { profile: detail.legacy }));
     assert.equal((detailHtml.match(/id="legacy-entry-/g) ?? []).length, 2);

@@ -82,8 +82,9 @@ async function withCopiedProfiles(profiles: LegacyProfile[], check: () => Promis
 }
 
 async function checkPages(profiles: LegacyProfile[]) {
-  const homeData = await loadHome(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'));
-  assert.deepEqual(homeData.legacy?.profiles, profiles, 'Home must preserve every public Firebase field and entry');
+  const loaded = (await loadHome(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'))).data;
+  const homeData = { ...loaded, records: await loaded.records };
+  assert.deepEqual(homeData.records.legacy?.profiles, profiles, 'Home must preserve every public Firebase field and entry');
   const homeHtml = render('/', createElement(Home, { loaderData: homeData, params: {}, matches: [rootMatch, { id: 'routes/home', params: {}, pathname: '/', data: homeData, loaderData: homeData, handle: undefined }] }));
   const cards = elements(homeHtml, 'article');
   assert.equal(cards.length, profiles.length, 'Home must show every profile exactly once');

@@ -138,6 +138,12 @@
   .advocacy-panel a { @apply font-semibold text-ed-navy underline; }
   .advocacy-tags { @apply inline-block border-l-2 border-ed-navy py-3 text-sm; padding-inline: 0.75rem; }
   .advocacy-tags-minimal { border: 0; padding-inline: 0; }
+
+  .skeleton { @apply block animate-pulse bg-ed-rule; }
+  .page-masthead-hero .skeleton { @apply bg-white/25; }
+  /* Invisible for its first 150 ms, so quick navigations never flash it. Without animation it just shows. */
+  .loading-bar { @apply pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] origin-left bg-amber-400; animation: loading-bar 8s ease-out 150ms both; }
+  @keyframes loading-bar { 0% { opacity: 0; transform: scaleX(0); } 1% { opacity: 1; transform: scaleX(0.05); } 100% { opacity: 1; transform: scaleX(0.9); } }
 }
 
 @media (prefers-reduced-motion: reduce) {

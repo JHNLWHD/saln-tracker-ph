@@ -14,6 +14,7 @@ import { Header } from "./components/layout/Header";
 import { Footer } from "./components/layout/Footer";
 import { EmptyState } from "./components/ui/Archive";
 import { PageMasthead } from "./components/layout/PageMasthead";
+import { NavigationStatus } from "./components/Loading";
 
 export const links: Route.LinksFunction = () => [
   { rel: "stylesheet", href: stylesheet },
@@ -37,6 +38,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <NavigationStatus />
         <ScrollRestoration />
         <Scripts />
       </body>
