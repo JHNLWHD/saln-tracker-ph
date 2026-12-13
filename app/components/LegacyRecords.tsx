@@ -54,7 +54,7 @@ export function LegacyDirectory({ data, query = '' }: { data: LegacyData; query?
   return <>
     <PageMasthead variant="hero" title="Explore declared assets and net worth" lede="Browse public officials and open their SALN entries and sources.">
       <form key={query} method="get" action="/" className="flex max-w-2xl flex-wrap items-end gap-3" aria-label="Search SALNs">
-        <div className="w-full sm:min-w-0 sm:flex-1"><TextField id="legacy-query" name="q" label="Name, position or agency" type="search" placeholder="e.g. senator, Civil Service" maxLength={128} defaultValue={query} /></div>
+        <div className="w-full sm:min-w-0 sm:flex-1"><TextField id="legacy-query" name="q" label="Name, position or agency" type="search" placeholder="e.g. president, senator" maxLength={128} defaultValue={query} /></div>
         <Button type="submit">Search</Button>{query && <Link to="/" className="inline-flex min-h-11 items-center">Clear search</Link>}
       </form>
     </PageMasthead>
