@@ -18,6 +18,14 @@ export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'l
   if (query) return [...pageMeta(title, description), { name: 'robots', content: 'noindex,follow' }];
   return pageMeta(title, description, data && !error ? { path: '/', search: location.search } : undefined);
 }
+// Agencies people search by short name; profiles hold only the full name inside `position`.
+const agencyShortNames = [['Commission on Elections', 'COMELEC'], ['Commission on Audit', 'COA'], ['Civil Service Commission', 'CSC'], ['Commission on Human Rights', 'CHR']] as const;
+const searchable = (profile: { name: string; position?: string | null; agency?: string | null }) => {
+  const values = [profile.name, profile.position, profile.agency];
+  for (const [full, short] of agencyShortNames) if (profile.position && searchText(profile.position).includes(searchText(full))) values.push(short);
+  return values;
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams, view = params.get('view');
   const query = (params.get('q') ?? '').trim();
@@ -25,7 +33,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const read = async () => {
     if (view !== 'reviewed') {
       const legacy = await readLegacyRecords();
-      if (legacy) return { legacy: { ...legacy, profiles: legacy.profiles.filter(profile => [profile.name, profile.position, profile.agency].some(value => value && searchText(value).includes(searchText(query)))) } };
+      if (legacy) return { legacy: { ...legacy, profiles: legacy.profiles.filter(profile => searchable(profile).some(value => value && searchText(value).includes(searchText(query)))) } };
     }
     if (query) throw redirect(`/people?${new URLSearchParams({ q: query, view: 'reviewed' })}`);
     return { archive: await (await getArchive()).readHome() };
