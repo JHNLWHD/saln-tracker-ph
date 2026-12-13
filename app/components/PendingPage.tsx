@@ -1,5 +1,5 @@
 import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Await, matchPath, useLocation, useNavigation } from 'react-router';
+import { Await, matchPath, PrefetchPageLinks, useLocation, useNavigation } from 'react-router';
 import { Footer } from './layout/Footer';
 import { PageMasthead } from './layout/PageMasthead';
 
@@ -37,6 +37,10 @@ export const PendingPageContext = createContext<PendingPageKind | null>(null);
 /** Wraps every page, error pages included: announces a slow navigation and keeps focus usable through it. */
 export function PendingNavigation({ children }: { children: ReactNode }) {
   const page = usePendingPage();
+  const { pathname, search } = useLocation();
+  const here = pathname + search;
+  const [visit, setVisit] = useState<{ here: string; previous?: string }>({ here });
+  if (visit.here !== here) setVisit({ here, previous: visit.here });
   const idle = useNavigation().state === 'idle';
   const covered = useRef(false);
   useEffect(() => {
@@ -53,6 +57,8 @@ export function PendingNavigation({ children }: { children: ReactNode }) {
   }, [page, idle]);
   return <PendingPageContext.Provider value={page}>
     {children}
+    {/* Back then finds the page just left in the browser's cache, even when it was first opened directly. */}
+    {visit.previous && <PrefetchPageLinks page={visit.previous} />}
     {/* Always present, so screen readers hear the text when it is added. */}
     <p className="sr-only" role="status">{page ? pendingLabels[page] : ''}</p>
   </PendingPageContext.Provider>;
@@ -106,6 +112,12 @@ export type Streamable<Records, Shell = object> = (Records & { pending?: undefin
 
 /** How long a streamed read may take. The server entry keeps serializing a little longer. */
 export const readDeadline = 8_000;
+
+/**
+ * Only a full page load streams. A client navigation waits for the whole read instead, so it stays pending behind
+ * the placeholders, fails with a real status, and leaves the browser a complete response to keep.
+ */
+export const streams = (request: Request) => request.headers.get('Sec-Fetch-Dest') === 'document';
 
 /**
  * A loader promise to stream. The page and its serialized data share this one deadline, so both show the same outcome.

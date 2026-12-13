@@ -5,14 +5,16 @@ import { createElement as h, type ComponentType } from 'react';
 import { renderToPipeableStream, renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter, StaticRouterProvider, createStaticHandler, createStaticRouter } from 'react-router';
 import baseline from './fixtures/legacy-public-2026-10-18.json';
-import Home, { clientLoader as homeClient, loader as home } from '../app/routes/home';
-import People, { clientLoader as peopleClient, loader as people } from '../app/routes/people';
+import Home, { loader as home } from '../app/routes/home';
+import People, { loader as people } from '../app/routes/people';
 import { deferred as bounded, PendingPageContext, pendingPageKind, readDeadline, type PendingPageKind } from '../app/components/PendingPage';
-import { streamTimeout } from '../app/entry.server';
+import { handleDataRequest, streamTimeout } from '../app/entry.server';
 import { Header } from '../app/components/layout/Header';
+import { closeArchive } from '../app/archive/archive.server';
 import { routeArgs } from './route-args';
 
-const args = (path: string) => routeArgs({ request: new Request(`http://localhost${path}`), params: {}, context: {} }, path.split('?')[0]);
+const args = (path: string, headers?: HeadersInit) => routeArgs({ request: new Request(`http://localhost${path}`, { headers }), params: {}, context: {} }, path.split('?')[0]);
+const document = { 'Sec-Fetch-Dest': 'document' };
 
 /** Streams a route as the server does, keeping what was sent before the records arrived apart from the rest. */
 async function streamed(Component: ComponentType<never>, path: string, loaderData: unknown, arrive: () => void) {
@@ -53,7 +55,7 @@ async function withPreviewCopy(check: () => Promise<void>) {
 
 test('an unsearched Home sends the header and placeholders before its records, then the exact amounts', async () => {
   await withPreviewCopy(async () => {
-    const loaded = await home(args('/'));
+    const loaded = await home(args('/', document));
     assert.ok('pending' in loaded, 'the loader must not wait for the records');
     const records = await loaded.pending;
     const gate = deferred<typeof records>();
@@ -84,24 +86,44 @@ test('a read that fails after the page started offers a retry and shows no recor
   assert.doesNotMatch(early + late, /₱|database unavailable/);
 });
 
-test('a client navigation to Home holds its placeholders until the records are ready, and fails instead of keeping old ones', async () => {
-  const gate = deferred<{ archive: { rosters: []; recentlyAdded: [] } }>();
-  let settled = false;
-  const loaded = homeClient({ serverLoader: async () => ({ pending: gate.promise }) } as never).finally(() => { settled = true; });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(settled, false);
-  gate.resolve({ archive: { rosters: [], recentlyAdded: [] } });
-  assert.deepEqual(await loaded, { archive: { rosters: [], recentlyAdded: [] } });
-  await assert.rejects(homeClient({ serverLoader: async () => ({ pending: Promise.reject(new Error('late')) }) } as never), /late/);
+test('only a full page load streams: a client navigation, prefetch or fetch gets the complete records or a real failure', async () => {
+  await withPreviewCopy(async () => {
+    for (const headers of [undefined, { 'Sec-Fetch-Dest': 'empty' }]) {
+      const loaded = await home(args('/', headers));
+      assert.equal(loaded.pending, undefined);
+      assert.equal(loaded.legacy?.profiles.length, baseline.profiles.length);
+      const directory = await people(args('/people?view=reviewed', headers));
+      assert.equal(directory.pending, undefined);
+      assert.equal(directory.directory?.total, 0);
+    }
+    assert.ok('pending' in await people(args('/people?view=reviewed', document)));
+    assert.ok('pending' in await home(args('/', document)));
+    assert.equal((await home(args('/?q=x', document))).pending, undefined, 'a search never streams');
+  });
+  const saved = { ...process.env };
+  Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: 'file:/nonexistent-dir/none.db' }); delete process.env.ARCHIVE_ENVIRONMENT;
+  try {
+    await assert.rejects(home(args('/')), /Unable to open connection to local database/);
+    await assert.rejects(people(args('/people?view=reviewed')), /Unable to open connection to local database/);
+  } finally {
+    await closeArchive(); for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]; Object.assign(process.env, saved); }
+});
+
+test('data responses are kept for five minutes by the browser only when they succeeded, and never when they must stay fresh', () => {
+  const policy = (status: number, method = 'GET', headers?: HeadersInit) => handleDataRequest(new Response(null, { status, headers }), { request: new Request('http://localhost/x.data', { method }) } as never) as Response;
+  assert.equal(policy(200).headers.get('Cache-Control'), 'private, max-age=300');
+  for (const status of [202, 301, 404, 500]) assert.equal(policy(status).headers.get('Cache-Control'), 'no-store', String(status));
+  assert.equal(policy(200, 'POST').headers.get('Cache-Control'), 'no-store');
+  assert.equal(policy(200, 'GET', { 'Cache-Control': 'no-store' }).headers.get('Cache-Control'), 'no-store');
+  assert.equal(policy(200, 'GET', { 'Cache-Control': 'private, max-age=15' }).headers.get('Cache-Control'), 'private, max-age=15');
 });
 
 test('the reviewed directory reports bad filters before streaming, then sends its results after the placeholders', async () => {
   await withPreviewCopy(async () => {
     await assert.rejects(people(args('/people?view=reviewed&amount=1')), error => error instanceof Response && error.status === 400);
-    const loaded = await people(args('/people?view=reviewed'));
+    const loaded = await people(args('/people?view=reviewed', document));
     assert.ok('pending' in loaded, 'the loader must not wait for the results');
     const results = await loaded.pending;
-    assert.deepEqual(await peopleClient({ serverLoader: async () => loaded } as never), results);
     const gate = deferred<typeof results>();
     const { early, late } = await streamed(People as never, '/people?view=reviewed', { filters: loaded.filters, pending: gate.promise }, () => gate.resolve(results));
     assert.match(early, /role="status"[^>]*>Loading directory/);

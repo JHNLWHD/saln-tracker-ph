@@ -7,7 +7,7 @@ import { LegacyDirectory } from '../components/LegacyRecords';
 import { redirect } from 'react-router';
 import { searchText } from '../archive/directory';
 import { pageMeta } from '../page-meta';
-import { deferred, Streamed, type Streamable } from '../components/PendingPage';
+import { deferred, Streamed, streams, type Streamable } from '../components/PendingPage';
 import type { ArchiveHome as HomeData } from '../archive/types';
 import type { LegacyData } from '../db/legacy.server';
 
@@ -33,12 +33,9 @@ export async function loader({ request }: Route.LoaderArgs): Promise<Streamable<
     return { archive: await (await getArchive()).readHome() };
   };
   // A search may still redirect, so only the unsearched page starts its response before the records are read.
-  return query ? read() : { pending: deferred(read()) };
-}
-// Awaiting here keeps a slow client navigation pending, so the delayed placeholders cover it instead of flashing.
-export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs): Promise<Streamable<Records>> {
-  const data = await serverLoader();
-  return data.pending ? await data.pending : data;
+  if (query) return read();
+  const records = deferred(read());
+  return streams(request) ? { pending: records } : records;
 }
 export default function Home({ loaderData }: Route.ComponentProps) {
   const records = (data: Records) => data.legacy ? <LegacyDirectory data={data.legacy} query={data.query} /> : <ArchiveHome data={data.archive} />;

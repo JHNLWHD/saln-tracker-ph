@@ -1,7 +1,7 @@
-// React Router's default Node entry. Only streamTimeout differs.
+// React Router's default Node entry, plus streamTimeout and the browser cache policy of data responses.
 import { PassThrough } from "node:stream";
 
-import type { AppLoadContext, EntryContext } from "react-router";
+import type { AppLoadContext, EntryContext, HandleDataRequestFunction } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
@@ -11,6 +11,15 @@ import { readDeadline } from "./components/PendingPage";
 
 // Past the loaders' own deadline, so a slow read ends the same way in the page and in its data.
 export const streamTimeout = readDeadline + 1_000;
+
+// Data responses, unlike documents, never name asset hashes, so the browser may keep them for a Back navigation.
+// Anything but a successful read stays fresh, and a route's own policy (such as source-tip) wins.
+export const handleDataRequest: HandleDataRequestFunction = (response, { request }) => {
+  if (!response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", request.method === "GET" && response.status === 200 ? "private, max-age=300" : "no-store");
+  }
+  return response;
+};
 
 export default function handleRequest(
   request: Request,

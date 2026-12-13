@@ -1,4 +1,4 @@
-import { data, redirect } from 'react-router';
+import { redirect } from 'react-router';
 import type { Route } from './+types/official.$slug';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -6,11 +6,6 @@ import { getArchive, readLegacyRecords } from '../archive/archive.server';
 import { PersonProfile } from '../components/PersonProfile';
 import { LegacyPersonProfile } from '../components/LegacyRecords';
 import { pageMeta } from '../page-meta';
-
-// Thrown exceptions can have no error headers. Only a successful loader opts in.
-export function headers({ loaderHeaders, errorHeaders }: Pick<Route.HeadersArgs, 'loaderHeaders' | 'errorHeaders'>) {
-  return { 'Cache-Control': errorHeaders ? 'no-store' : loaderHeaders.get('Cache-Control') ?? 'no-store' };
-}
 
 export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'location' | 'error'>) {
   const person = data?.person?.person;
@@ -30,12 +25,7 @@ export function meta({ data, location, error }: Pick<Route.MetaArgs, 'data' | 'l
     search: location.search,
   });
 }
-export async function loader(args: Route.LoaderArgs) {
-  const profile = await loadProfile(args);
-  return data(profile, { headers: { 'Cache-Control': 'private, max-age=15' } });
-}
-
-async function loadProfile({ params, request }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
   const findPerson = async () => (await getArchive()).findPersonBySlug(params.slug);
   let person: Awaited<ReturnType<typeof findPerson>> | undefined;
   if (new URL(request.url).searchParams.get('view') !== 'reviewed') {

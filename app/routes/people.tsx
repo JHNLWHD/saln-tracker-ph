@@ -8,7 +8,7 @@ import { PageMasthead } from '../components/layout/PageMasthead';
 import { EmptyState, TextField } from '../components/ui/Archive';
 import { Button } from '../components/ui/Button';
 import { PersonRow } from '../components/PersonRow';
-import { deferred, Streamed, type Streamable } from '../components/PendingPage';
+import { deferred, Streamed, streams, type Streamable } from '../components/PendingPage';
 import type { DirectoryFilters, DirectoryResult } from '../archive/types';
 
 type Results = { filters: DirectoryFilters; directory: DirectoryResult };
@@ -31,12 +31,8 @@ export async function loader({ request }: Route.LoaderArgs): Promise<Streamable<
     throw redirect(`/${params.size ? `?${params}` : ''}`, 301);
   }
   const archive = await getArchive();
-  return { filters, pending: deferred(archive.browsePeople(filters).then(directory => ({ filters, directory }))) };
-}
-// Awaiting here keeps a slow client navigation pending, so the delayed placeholders cover it instead of flashing.
-export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs): Promise<Streamable<Results, { filters: DirectoryFilters }>> {
-  const data = await serverLoader();
-  return data.pending ? await data.pending : data;
+  const results = deferred(archive.browsePeople(filters).then(directory => ({ filters, directory })));
+  return streams(request) ? { filters, pending: results } : results;
 }
 
 export default function People({ loaderData }: Route.ComponentProps) {
