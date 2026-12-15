@@ -11,11 +11,38 @@
   },
   {
     "chamber": "House",
+    "year": 2013,
+    "path": "/saln/summaries/house/2013.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2013.alphalist.05272014.pdf",
+    "aliases": [],
+    "sha256": "783c18289e455d209a871308e194d0ab095db4dfb52b8952e653411db9bb6286"
+  },
+  {
+    "chamber": "House",
+    "year": 2014,
+    "path": "/saln/summaries/house/2014.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2014.alphalist.05212015.pdf",
+    "aliases": [],
+    "sha256": "49304790b045dd383316f3b66f149d2a452ed134381ebf1083c528b0f14596f6",
+    "label": "2014 (alphabetical)"
+  },
+  {
+    "chamber": "House",
+    "year": 2014,
+    "path": "/saln/summaries/house/2014-net-worth.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2014.networth.05212015.pdf",
+    "aliases": [],
+    "sha256": "0461abc87695376275f4e985460264856a63310f095429ae9fd23b050d93ccfe",
+    "label": "2014 (by net worth)"
+  },
+  {
+    "chamber": "House",
     "year": 2015,
     "path": "/saln/summaries/house/2015.pdf",
     "source": "https://docs.congress.hrep.online/download/docs/saln.asof.20151231.pdf",
     "aliases": [],
-    "sha256": "41fa3e60009c3ca6e576b24da1c48cf4879e9a090423cfcbc254949f021fb744"
+    "sha256": "41fa3e60009c3ca6e576b24da1c48cf4879e9a090423cfcbc254949f021fb744",
+    "label": "2015 (amended)"
   },
   {
     "chamber": "House",
@@ -23,7 +50,17 @@
     "path": "/saln/summaries/house/2016.pdf",
     "source": "https://docs.congress.hrep.online/download/docs/saln.alpha.31Dec2016.pdf",
     "aliases": [],
-    "sha256": "ab447306c29a25175ceb90bed435993df3c3741a59adb40c1e40263573081e1d"
+    "sha256": "ab447306c29a25175ceb90bed435993df3c3741a59adb40c1e40263573081e1d",
+    "label": "2016 (alphabetical)"
+  },
+  {
+    "chamber": "House",
+    "year": 2016,
+    "path": "/saln/summaries/house/2016-net-worth.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.networth.31Dec2016.pdf",
+    "aliases": [],
+    "sha256": "a6f6f60d0c51f95804eaeb5a7b755262b6ef365ea2908b1a5f2e54f7ab7da560",
+    "label": "2016 (by net worth)"
   },
   {
     "chamber": "House",
@@ -31,7 +68,17 @@
     "path": "/saln/summaries/house/2017.pdf",
     "source": "https://docs.congress.hrep.online/download/docs/saln.cy2017.12312017.amended.pdf",
     "aliases": [],
-    "sha256": "1a56079dbff69d5c8d66105b08b26f88593ad10f681999ece7dac03b7401e30a"
+    "sha256": "1a56079dbff69d5c8d66105b08b26f88593ad10f681999ece7dac03b7401e30a",
+    "label": "2017 (amended)"
+  },
+  {
+    "chamber": "House",
+    "year": 2017,
+    "path": "/saln/summaries/house/2017-original.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2017.alphalist.12312017.pdf",
+    "aliases": [],
+    "sha256": "02b1c52420b02d5e98152a75345cf474941d53f82c33b832033a35b1d9cd66e5",
+    "label": "2017 (original, later corrected)"
   },
   {
     "chamber": "House",
