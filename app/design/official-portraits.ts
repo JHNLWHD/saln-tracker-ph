@@ -67,6 +67,12 @@ const portraits = {
     author: "Senate of the Philippines",
     ...governmentWork,
   },
+  "bong-revilla-jr": {
+    src: "/officials/bong-revilla-jr.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Bong_Revilla_(Commission_on_Appointments_portrait).png",
+    author: "Commission on Appointments of the Philippines",
+    ...governmentWork,
+  },
   "camille-villar": {
     src: "/officials/camille-villar.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Camille_A._Villar,_Senate_portrait_2025.png",
@@ -77,6 +83,12 @@ const portraits = {
     src: "/officials/casingal.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:COMELEC_Commissioner_Maria_Norina_S._Tangaro-Casingal.png",
     author: "Commission on Elections (Philippines)",
+    ...governmentWork,
+  },
+  "cynthia-villar": {
+    src: "/officials/cynthia-villar.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Cynthia_Villar_(Comission_on_Appointments_portrait).jpg",
+    author: "Commission on Appointments of the Philippines",
     ...governmentWork,
   },
   "ernesto-ferdinand-f-maceda-jr": {
@@ -109,6 +121,18 @@ const portraits = {
     author: "Senate of the Philippines",
     ...governmentWork,
   },
+  "francis-tolentino": {
+    src: "/officials/francis-tolentino.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Francis_Tolentino_(19th_Congress).png",
+    author: "Senate of the Philippines",
+    ...governmentWork,
+  },
+  "franklin-drilon": {
+    src: "/officials/franklin-drilon.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Franklin_Drilon_jun2017.jpg",
+    author: "Gil S. Calinga for the Philippine News Agency",
+    ...governmentWork,
+  },
   "gamaliel-a-cordoba": {
     src: "/officials/gamaliel-a-cordoba.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Associate_Justice_Gamaliel_A._Cordoba.png",
@@ -125,6 +149,12 @@ const portraits = {
     src: "/officials/grace-poe.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Grace_Poe_(Comission_on_Appointments_portrait).png",
     author: "Commission on Appointments of the Philippines",
+    ...governmentWork,
+  },
+  "gregorio-honasan": {
+    src: "/officials/gregorio-honasan.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Gringo_Honasan.jpg",
+    author: "Office of Senator Gregorio Honasan",
     ...governmentWork,
   },
   "imee-marcos": {
@@ -169,6 +199,12 @@ const portraits = {
     author: "Senate of the Philippines",
     ...governmentWork,
   },
+  "koko-pimentel": {
+    src: "/officials/koko-pimentel.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Senate_President_Aquilino_Pimentel_III_(2016)_(cropped).jpg",
+    author: "Senate of the Philippines Public Relations and Information Bureau",
+    ...governmentWork,
+  },
   "leila-de-lima": {
     src: "/officials/leila-de-lima.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Rep._Leila_De_Lima_(20th_Congress).jpg",
@@ -199,6 +235,12 @@ const portraits = {
     author: "Commission on Audit",
     ...governmentWork,
   },
+  "manny-pacquiao": {
+    src: "/officials/manny-pacquiao.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Former_senator_Manny_Pacquiao_speaks_in_event_(10-01-2025)_(cropped).jpg",
+    author: "Robert Oswald P. Alfiler for the Philippine News Agency",
+    ...governmentWork,
+  },
   "maria-leonor-leni-gerona-robredo": {
     src: "/officials/maria-leonor-leni-gerona-robredo.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Naga_City_Mayor_Leni_Robredo.jpg",
@@ -215,6 +257,12 @@ const portraits = {
     src: "/officials/miriam-defensor-santiago.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Miriam_Defensor_Santiago_(cropped).jpg",
     author: "Joseph Vidal",
+    ...governmentWork,
+  },
+  "nancy-binay": {
+    src: "/officials/nancy-binay.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Nancy_Binay_Official_Portrait_(19th_Congress).jpg",
+    author: "Senate of the Philippines",
     ...governmentWork,
   },
   "nelson-s-celis": {
@@ -253,10 +301,22 @@ const portraits = {
     author: "Senate of the Philippines",
     ...governmentWork,
   },
+  "ralph-recto": {
+    src: "/officials/ralph-recto.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Ralph_Recto_Senate_Portrait.jpg",
+    author: "Senate of the Philippines",
+    ...governmentWork,
+  },
   "rey-e-bulay": {
     src: "/officials/rey-e-bulay.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Comm._Atty._Bulay,_COMELEC.png",
     author: "Commission on Elections",
+    ...governmentWork,
+  },
+  "richard-gordon": {
+    src: "/officials/richard-gordon.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Richard_Gordon_and_Alunan_COC_filing_2019_elections_(cropped).jpg",
+    author: "Avito C. Dalan for the Philippine News Agency",
     ...governmentWork,
   },
   "richard-p-palpal-latoc": {
@@ -305,6 +365,12 @@ const portraits = {
     src: "/officials/sara-zimmerman-duterte.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:VPSD_Official_Photo.jpg",
     author: "Office of the Vice President of the Philippines",
+    ...governmentWork,
+  },
+  "sonny-angara": {
+    src: "/officials/sonny-angara.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:50th_DepEd_Secretary_Sonny_Angara.png",
+    author: "Department of Education",
     ...governmentWork,
   },
   "tito-sotto": {

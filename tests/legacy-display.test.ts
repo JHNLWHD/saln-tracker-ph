@@ -1,6 +1,6 @@
 import { routeArgs } from './route-args';
 import assert from 'node:assert/strict';
-import { access, mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -255,6 +255,49 @@ test('Grace Poe shows her portrait and, once recorded as a former senator, group
   const unrecorded = render(createElement(LegacyDirectory, { data: { ...data, profiles: [poe({})] } }));
   assert.deepEqual(names(section(unrecorded, 'Status not recorded')), ['Grace Poe']);
   assert.match(render(createElement(LegacyPersonProfile, { profile: poe({}) })), /alt="Portrait of Grace Poe"/);
+});
+
+test('the 11 newest profiles show their exact-ID portraits with credits, and any other ID keeps its initials', async () => {
+  const names = {
+    'bong-revilla-jr': 'Bong Revilla Jr.', 'cynthia-villar': 'Cynthia Villar', 'francis-tolentino': 'Francis Tolentino', 'franklin-drilon': 'Franklin Drilon',
+    'gregorio-honasan': 'Gregorio Honasan II', 'koko-pimentel': 'Koko Pimentel', 'manny-pacquiao': 'Manny Pacquiao', 'nancy-binay': 'Nancy Binay',
+    'ralph-recto': 'Ralph Recto', 'richard-gordon': 'Richard Gordon', 'sonny-angara': 'Sonny Angara',
+  };
+  const profile = (id: string, name: string): LegacyProfile => ({ id, slug: id, name, position: 'Former Senator', agency: 'LEGISLATIVE', status: 'inactive', term_start: null, term_end: null, saln_records: [] });
+  const render = (content: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, content));
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const card = (html: string, name: string) => html.match(new RegExp(`<article[^>]*aria-label="${escape(name)}"[^>]*>[\\s\\S]*?</article>`))?.[0] ?? '';
+
+  const entries = Object.entries(names);
+  const directory = render(createElement(LegacyDirectory, { data: { capturedAt: '2026-12-15T00:00:04.000Z', profiles: entries.map(([id, name]) => profile(id, name)) } }));
+  for (const [id, name] of entries) {
+    const portrait = officialPortraits[id];
+    assert.ok(portrait, `${id} has a portrait`);
+    assert.equal(portrait.src, `/officials/${id}.webp`);
+    assert.match(portrait.sourceUrl, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/);
+    assert.ok(portrait.author && portrait.license && portrait.licenseUrl, `${id} credits its author and licence`);
+    assert.match(card(directory, name), /<img[^>]*src="[^"]+" alt=""[^>]*>/);
+    assert.ok(card(directory, name).includes(`src="${portrait.src}"`), `${id} card uses its own portrait`);
+
+    const page = render(createElement(LegacyPersonProfile, { profile: profile(id, name) }));
+    assert.match(page, new RegExp(`alt="Portrait of ${escape(name)}"`));
+    assert.match(page, new RegExp(`<figcaption><a href="${escape(portrait.sourceUrl)}">Photo</a> by ${escape(portrait.author)} · <a href="${escape(portrait.licenseUrl)}">${escape(portrait.license)}</a>`));
+
+    // Every portrait is a real file in the same 350x461 WebP shape.
+    const bytes = await readFile(new URL(`../public${portrait.src}`, import.meta.url));
+    assert.equal(bytes.toString('ascii', 0, 4) + bytes.toString('ascii', 8, 12), 'RIFFWEBP', id);
+    assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [350, 461], `${id} dimensions`);
+  }
+  assert.equal(new Set(entries.map(([id]) => officialPortraits[id]!.sourceUrl)).size, entries.length, 'No two profiles share a photo');
+
+  // Only the exact ID matches: near misses and inherited property names keep the initials fallback.
+  for (const [id, name, initials] of [['bong-revilla', 'Bong Revilla Jr.', 'BR'], ['gregorio-honasan-ii', 'Gregorio Honasan II', 'GH'], ['sonny-angara-2', 'Sonny Angara', 'SA'], ['constructor', 'Constructor Person', 'CP']]) {
+    assert.equal(Object.hasOwn(officialPortraits, id), false, id);
+    const missing = render(createElement(LegacyDirectory, { data: { capturedAt: '2026-12-15T00:00:04.000Z', profiles: [profile(id, name)] } }));
+    assert.doesNotMatch(card(missing, name), /<img/);
+    assert.match(card(missing, name), new RegExp(`<span class="official-portrait" aria-hidden="true">${initials}</span>`));
+    assert.doesNotMatch(render(createElement(LegacyPersonProfile, { profile: profile(id, name) })), /<img|<figcaption/);
+  }
 });
 
 test('legacy profile timeline keeps same-year entries distinct and previews archive PDFs only', () => {
