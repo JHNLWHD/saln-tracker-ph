@@ -5,17 +5,31 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
+import { previewProfiles } from '../app/archive/preview-filings.server';
 import filings from '../app/archive/redacted-filings.json';
 import { LegacyPersonProfile } from '../app/components/LegacyRecords';
 import Resources from '../app/routes/resources';
 import baseline from './fixtures/legacy-public-2026-10-18.json';
 
-test('Resources offers only catalogued redacted downloads with separate source and copy hashes', async () => {
+test('Each profile offers its redacted download with separate source and copy hashes', async () => {
   const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/resources' }, createElement(Resources)));
+  assert.doesNotMatch(html, /href="\/saln\//);
+  const profiles = previewProfiles(baseline.profiles);
+  assert.deepEqual(previewProfiles(profiles), profiles);
   const paths = (await readdir('public/saln/redacted')).map(name => '/saln/redacted/' + name);
   assert.deepEqual(paths.sort(), filings.map(item => item.path).sort());
   const originals = new Set(filings.map(item => item.originalSha256));
   for (const filing of filings) {
+    const matches = profiles.filter(profile => profile.id === filing.profileId);
+    assert.equal(matches.length, 1);
+    const profile = matches[0];
+    const entries = profile.saln_records.filter(row => row.year === filing.year);
+    assert.equal(entries.length, 1);
+    const entry = entries[0];
+    assert.equal(Math.round((entry.total_assets! - entry.total_liabilities!) * 100), Math.round(entry.net_worth! * 100));
+    const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+    assert.doesNotMatch(html, /The profile lists/);
+    assert.equal(html.split('href="' + filing.source + '"').length, 2);
     const bytes = await readFile('public' + filing.path);
     const hash = createHash('sha256').update(bytes).digest('hex');
     assert.equal(hash, filing.sha256);
@@ -33,6 +47,7 @@ test('a redacted scan matches a single entry by profile ID and year, with its or
   profile.saln_records.splice(1);
   const record = profile.saln_records[0];
   record.year = 2015;
+  record.net_worth = 5984089.23;
   record.source_url = 'https://example.org/report';
   const render = () => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
   const html = render();

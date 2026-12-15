@@ -10,7 +10,7 @@ import { LegacyPersonProfile } from '../app/components/LegacyRecords';
 import Resources from '../app/routes/resources';
 import baseline from './fixtures/legacy-public-2026-10-18.json';
 
-test('Resources lists every hosted summary with its source and the PDF matches its recorded digest', async () => {
+test('Each hosted summary has a unique source and matches its recorded digest', async () => {
   const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/resources' }, createElement(Resources)));
   const entries = await readdir('public/saln/summaries', { recursive: true, withFileTypes: true });
   const paths = entries.filter(entry => !entry.isDirectory()).map(entry =>
@@ -18,8 +18,7 @@ test('Resources lists every hosted summary with its source and the PDF matches i
   assert.deepEqual(paths.sort(), summaries.map(item => item.path).sort());
   const sources = new Set<string>();
   for (const { source, aliases, path, sha256 } of summaries) {
-    assert.ok(html.includes(`href="${path}"`));
-    assert.ok(html.includes(`href="${source}"`));
+    assert.ok(!html.includes(path));
     for (const url of [source, ...aliases]) {
       assert.ok(!sources.has(url), url);
       sources.add(url);
@@ -40,6 +39,9 @@ test('a summary requires the exact citation and year and keeps the original link
     return renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
   };
   assert.doesNotMatch(render('/saln/summaries/senate/2018.pdf', 2017), /Preview PDF/);
+  for (const edition of summaries.filter(item => item.year === 2017)) {
+    assert.ok(render(edition.source, 2017).includes('Open House summary · ' + edition.label));
+  }
   const citation = 'https://web.archive.org/web/2024/https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf';
   const html = render(citation + ' https://example.org/news', 2018);
   assert.ok(html.includes(`href="${citation}"`));

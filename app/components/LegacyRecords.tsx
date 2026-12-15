@@ -170,8 +170,8 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
     for (const summary of copies) {
       previews.push({
         entryId, src: summary.path, year: String(summary.year),
-        title: `${summary.year} ${summary.chamber} SALN summary`,
-        label: `Preview ${summary.chamber} summary`,
+        title: `${summary.label ?? summary.year} ${summary.chamber} SALN summary`,
+        label: `Preview ${summary.chamber} summary` + (summary.label ? ` · ${summary.label}` : ''),
       });
     }
     const filing = filings.find(item => item.profileId === profile.id && item.year === record.year);
@@ -203,11 +203,13 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
             </header>
             <FilingPreview entryId={entryId}>{previewButton => <>
               <LegacyTotals record={record} />
-              {redacted && <RedactedFiling filing={redacted.filing} preview={previewButton(redacted.preview)} />}
+              {redacted && record.net_worth !== null && record.net_worth !== redacted.filing.netWorth &&
+                <p>The filing shows {amount(redacted.filing.netWorth)} in net worth. The profile lists {amount(record.net_worth)}.</p>}
+              {redacted && <RedactedFiling filing={redacted.filing} showSource={!links.includes(redacted.filing.source)} preview={previewButton(redacted.preview)} />}
               {record.source_url ? <div className="space-y-1">
                 <div className="profile-document-actions">
                   {previews.map(source => <Fragment key={source.src}>{previewButton(source)}</Fragment>)}
-                  {copies.map(copy => <a key={copy.path} className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline" href={copy.path}>Open {copy.chamber} summary (PDF)</a>)}
+                  {copies.map(copy => <a key={copy.path} className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline" href={copy.path}>Open {copy.chamber} summary{copy.label && ` · ${copy.label}`} (PDF)</a>)}
                   <LegacySourceLinks links={links} />
                 </div>
                 <p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p>

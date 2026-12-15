@@ -71,7 +71,7 @@ test('only direct visits to Home and the directory stream', async () => {
     assert.ok(!(records instanceof Promise), request.join(' '));
   }
   const complete = (await home(args('/'))).data;
-  assert.equal((complete.records as { legacy: { profiles: unknown[] } }).legacy.profiles.length, baseline.profiles.length);
+  assert.equal((complete.records as { legacy: { profiles: unknown[] } }).legacy.profiles.length, baseline.profiles.length + 1);
   assert.ok((await people(args('/people?view=reviewed', document))).data.directory instanceof Promise);
   for (const request of [['/people?view=reviewed'], ['/people?view=reviewed', { 'Sec-Fetch-Dest': 'empty' }]] as [string, HeadersInit?][]) {
     assert.equal(((await people(args(...request))).data.directory as { total: number }).total, 0, request.join(' '));

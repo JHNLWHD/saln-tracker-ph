@@ -130,7 +130,8 @@ async function checkPages(profiles: LegacyProfile[]) {
       if (citation?.includes(String(record.year)) && (citation.startsWith('https://legacy.senate.gov.ph/') || citation.startsWith('https://web.senate.gov.ph/'))) {
         expectedLinks.unshift(['Open Senate summary (PDF)', `/saln/summaries/senate/${record.year}.pdf`]);
       } else if (citation?.startsWith('https://docs.congress.hrep.online/') && citation.includes(String(record.year))) {
-        expectedLinks.unshift(['Open House summary (PDF)', `/saln/summaries/house/${record.year}.pdf`]);
+        const edition = ({ 2014: 'alphabetical', 2015: 'amended', 2016: 'alphabetical', 2017: 'amended' } as Record<number, string>)[record.year];
+        expectedLinks.unshift([edition ? `Open House summary · ${record.year} (${edition}) (PDF)` : 'Open House summary (PDF)', `/saln/summaries/house/${record.year}.pdf`]);
       }
       assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {
