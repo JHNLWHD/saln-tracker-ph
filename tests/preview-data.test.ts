@@ -16,15 +16,20 @@ test('the configured local preview shows all saved Home and profile records with
   try {
     const listing = await (await home(routeArgs({ request: new Request('http://localhost/'), params: {}, context: {} }, '/'))).data.records;
     assert.ok(listing.legacy, 'The configured preview must load the saved public records');
-    assert.deepEqual(listing.legacy, { capturedAt: baseline.capturedAt, profiles: baseline.profiles });
-    assert.equal(listing.legacy.profiles.length, 49);
-    assert.equal(listing.legacy.profiles.reduce((count, profile) => count + profile.saln_records.length, 0), 129);
+    assert.equal(listing.legacy.capturedAt, baseline.capturedAt);
     for (const profile of baseline.profiles) {
+      const shown: import("../app/db/legacy.server").LegacyProfile = listing.legacy.profiles.find(item => item.id === profile.id)!;
+      assert.deepEqual({ ...shown, saln_records: shown.saln_records.slice(0, profile.saln_records.length) }, profile);
+    }
+    assert.equal(listing.legacy.profiles.length, 50);
+    assert.equal(listing.legacy.profiles.reduce((count, profile) => count + profile.saln_records.length, 0), 134);
+    for (const profile of listing.legacy.profiles) {
       const { data: record } = await official(routeArgs({ request: new Request(`http://localhost/official/${profile.id}`), params: { slug: profile.id }, context: {} }, '/official/:slug'));
       assert.deepEqual(record.legacy, profile);
     }
+    const expected = structuredClone(listing.legacy);
     listing.legacy.profiles[0].saln_records[0].net_worth = -123;
-    assert.deepEqual(await readLegacyRecords(), { capturedAt: baseline.capturedAt, profiles: baseline.profiles });
+    assert.deepEqual(await readLegacyRecords(), expected);
     process.env.ARCHIVE_ENVIRONMENT = 'production';
     assert.equal(await readLegacyRecords(), null, 'The local adapter outside preview does not serve the saved data');
   } finally {

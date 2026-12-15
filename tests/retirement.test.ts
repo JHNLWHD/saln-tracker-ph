@@ -24,7 +24,11 @@ test('retirement requires complete Git recovery and stable exact bytes, and neve
   const bytes = Buffer.from('%PDF-1.7\nSynthetic test document\n%%EOF\n'), hash = createHash('sha256').update(bytes).digest('hex');
   await mkdir(join(directory, 'public/saln'), { recursive: true }); await writeFile(join(directory, 'public/saln/test.pdf'), bytes);
   const git = (args: string[]) => execFileSync('git', args, { cwd: directory });
-  git(['init', '-q']); git(['add', 'public/saln/test.pdf']); git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Synthetic fixture']);
+  await mkdir(join(directory, 'public/saln/summaries/senate'), { recursive: true });
+  await writeFile(join(directory, 'public/saln/summaries/senate/2018.pdf'), bytes);
+  await mkdir(join(directory, 'public/saln/redacted'));
+  await writeFile(join(directory, 'public/saln/redacted/filing.pdf'), bytes);
+  git(['init', '-q']); git(['add', 'public/saln']); git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Synthetic fixture']);
   const commit = git(['rev-parse', 'HEAD']).toString().trim();
   const snapshotData = { legacyDocuments: [{ path: '/saln/test.pdf', sourceDocumentId: 'source-test', sha256: hash }], sourceDocuments: [{ id: 'source-test', sha256: hash }] };
   const version = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, data: snapshotData })).digest('hex');

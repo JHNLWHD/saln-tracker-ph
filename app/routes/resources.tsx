@@ -16,7 +16,7 @@ export default function Resources() {
       <li className="py-5 space-y-2"><h2 className="text-xl"><a className="text-ed-navy underline" href="https://www.ombudsman.gov.ph/request-for-copy-of-salns/">Office of the Ombudsman: request a SALN copy</a></h2><p>Check the Office's website for current guidance on requesting SALN copies.</p></li>
       <li className="py-5 space-y-2"><h2 className="text-xl"><Link className="text-ed-navy underline" to="/about">How to read the data</Link></h2><p>Learn about declared totals, reporting periods and the sources behind each entry.</p></li>
     </ul>
-    <p className="archive-muted">Each profile links to its available sources. Check those sources for the full declaration and its context.</p>
+    <p className="archive-muted"><Link to="/" className="underline">Find an official</Link> and select a year to see the sources. For a redacted PDF, select “Verify document” to compare SHA-256 hashes.</p>
     </div></div>
   </main><Footer /></>;
 }

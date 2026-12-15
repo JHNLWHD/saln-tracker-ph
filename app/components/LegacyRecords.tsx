@@ -1,3 +1,6 @@
+import filings from '../archive/redacted-filings.json';
+import { RedactedFiling } from './RedactedFiling';
+import summaries from '../archive/saln-summaries.json';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
@@ -35,7 +38,7 @@ function legacyPdfPath(href: string) {
   const origin = 'https://saln.bettergov.ph';
   const url = new URL(href, origin);
   // The canonical archive preserves these paths in production and local previews.
-  if (url.origin === origin && /^\/saln\/.+\.pdf$/i.test(url.pathname)) return url.pathname;
+  if (url.origin === origin && /^\/saln\/(?!(?:summaries|redacted)\/).+\.pdf$/i.test(url.pathname)) return url.pathname;
 }
 
 function LegacySourceLinks({ links }: { links: string[] }) {
@@ -162,13 +165,27 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
       label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
     }));
-    return { record, index, entryId, links, previews };
+    const copies = summaries.filter(summary => (summary.years ?? [summary.year]).includes(record.year) &&
+      links.some(link => summary.source === link || summary.aliases.includes(link)));
+    for (const summary of copies) {
+      previews.push({
+        entryId, src: summary.path, year: String(record.year),
+        title: `${summary.label ?? record.year} ${summary.chamber} SALN summary`,
+        label: `Preview ${summary.chamber} summary` + (summary.label ? ` · ${summary.label}` : ''),
+      });
+    }
+    const filing = filings.find(item => item.profileId === profile.id && item.year === record.year);
+    const redacted = filing && profile.saln_records.filter(item => item.year === record.year).length === 1
+      ? { filing, preview: { entryId, year: String(record.year), src: filing.path,
+          title: `${filing.name}, ${record.year} SALN (redacted)`, label: 'Preview redacted PDF' } }
+      : undefined;
+    return { record, index, entryId, links, previews, copies, redacted };
   }).sort((a, b) => b.record.year - a.record.year);
   const years = new Map<number, { year: string; href: string; count: number; preview?: PreviewSource }>();
-  for (const { record, entryId, previews } of records) {
+  for (const { record, entryId, previews, redacted } of records) {
     const item = years.get(record.year) ?? { year: String(record.year), href: `#${entryId}`, count: 0 };
     item.count += 1;
-    item.preview ??= previews[0];
+    item.preview ??= redacted?.preview ?? previews[0];
     years.set(record.year, item);
   }
   return <>
@@ -178,7 +195,7 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
     <div className="archive-container space-y-5 py-5 md:py-7">
       <ProfileTimeline key={profile.id} items={[...years.values()]}>
         {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
-        {records.map(({ record, index, entryId, links, previews }) => (
+        {records.map(({ record, index, entryId, links, previews, copies, redacted }) => (
           <section id={entryId} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
             <header className="profile-filing-header space-y-2">
               <h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
@@ -186,9 +203,13 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
             </header>
             <FilingPreview entryId={entryId}>{previewButton => <>
               <LegacyTotals record={record} />
+              {redacted && record.net_worth !== null && record.net_worth !== redacted.filing.netWorth &&
+                <p>The filing shows {amount(redacted.filing.netWorth)} in net worth. The profile lists {amount(record.net_worth)}.</p>}
+              {redacted && <RedactedFiling filing={redacted.filing} showSource={!links.includes(redacted.filing.source)} preview={previewButton(redacted.preview)} />}
               {record.source_url ? <div className="space-y-1">
                 <div className="profile-document-actions">
                   {previews.map(source => <Fragment key={source.src}>{previewButton(source)}</Fragment>)}
+                  {copies.map(copy => <a key={copy.path} className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline" href={copy.path}>Open {copy.chamber} summary{copy.label && ` · ${copy.label}`} (PDF)</a>)}
                   <LegacySourceLinks links={links} />
                 </div>
                 <p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p>

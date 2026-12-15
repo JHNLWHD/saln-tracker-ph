@@ -61,7 +61,8 @@ export type LegacyData = { capturedAt: string; profiles: LegacyProfile[] };
 export async function readLegacyRecords(): Promise<LegacyData | null> {
   if (process.env.ARCHIVE_ENVIRONMENT === 'preview' && process.env.ARCHIVE_ADAPTER === 'local') {
     const { default: saved } = await import('../../data/preview/legacy-public-2026-10-18.json');
-    return { capturedAt: saved.capturedAt, profiles: structuredClone(saved.profiles) };
+    const { previewProfiles } = await import('../archive/preview-filings.server');
+    return { capturedAt: saved.capturedAt, profiles: previewProfiles(saved.profiles) };
   }
   if (process.env.ARCHIVE_ENVIRONMENT === 'staging' && process.env.ARCHIVE_ADAPTER !== 'turso') return null;
   if ((process.env.ARCHIVE_ADAPTER ?? 'turso') !== 'turso' || !process.env.TURSO_DATABASE_URL) return null;

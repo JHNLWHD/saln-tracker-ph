@@ -1,0 +1,147 @@
+[
+  {
+    "chamber": "House",
+    "year": 2012,
+    "path": "/saln/summaries/house/2012.pdf",
+    "source": "https://images.gmanews.tv/downloads/SALN.cy2012.networth.05232013.pdf",
+    "aliases": [
+      "https://images.gmanews.tv/downloads/SALN.cy2012.networth.05232013.pdf#page=2"
+    ],
+    "sha256": "9c816ced0729f3f6d23c9c6f57c759ae7dc0c5f0e5af61dded6ad4a8308a72aa"
+  },
+  {
+    "chamber": "House",
+    "year": 2013,
+    "path": "/saln/summaries/house/2013.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2013.alphalist.05272014.pdf",
+    "aliases": [],
+    "sha256": "783c18289e455d209a871308e194d0ab095db4dfb52b8952e653411db9bb6286"
+  },
+  {
+    "chamber": "House",
+    "year": 2014,
+    "path": "/saln/summaries/house/2014.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2014.alphalist.05212015.pdf",
+    "aliases": [],
+    "sha256": "49304790b045dd383316f3b66f149d2a452ed134381ebf1083c528b0f14596f6",
+    "label": "2014 (alphabetical)"
+  },
+  {
+    "chamber": "House",
+    "year": 2014,
+    "path": "/saln/summaries/house/2014-net-worth.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2014.networth.05212015.pdf",
+    "aliases": [],
+    "sha256": "0461abc87695376275f4e985460264856a63310f095429ae9fd23b050d93ccfe",
+    "label": "2014 (by net worth)"
+  },
+  {
+    "chamber": "House",
+    "year": 2015,
+    "path": "/saln/summaries/house/2015.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.asof.20151231.pdf",
+    "aliases": [],
+    "sha256": "41fa3e60009c3ca6e576b24da1c48cf4879e9a090423cfcbc254949f021fb744",
+    "label": "2015 (amended)"
+  },
+  {
+    "chamber": "House",
+    "year": 2016,
+    "path": "/saln/summaries/house/2016.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.alpha.31Dec2016.pdf",
+    "aliases": [],
+    "sha256": "ab447306c29a25175ceb90bed435993df3c3741a59adb40c1e40263573081e1d",
+    "label": "2016 (alphabetical)"
+  },
+  {
+    "chamber": "House",
+    "year": 2016,
+    "path": "/saln/summaries/house/2016-net-worth.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.networth.31Dec2016.pdf",
+    "aliases": [],
+    "sha256": "a6f6f60d0c51f95804eaeb5a7b755262b6ef365ea2908b1a5f2e54f7ab7da560",
+    "label": "2016 (by net worth)"
+  },
+  {
+    "chamber": "House",
+    "year": 2017,
+    "path": "/saln/summaries/house/2017.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2017.12312017.amended.pdf",
+    "aliases": [],
+    "sha256": "1a56079dbff69d5c8d66105b08b26f88593ad10f681999ece7dac03b7401e30a",
+    "label": "2017 (amended)"
+  },
+  {
+    "chamber": "House",
+    "year": 2017,
+    "path": "/saln/summaries/house/2017-original.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2017.alphalist.12312017.pdf",
+    "aliases": [],
+    "sha256": "02b1c52420b02d5e98152a75345cf474941d53f82c33b832033a35b1d9cd66e5",
+    "label": "2017 (original, later corrected)"
+  },
+  {
+    "chamber": "House",
+    "year": 2018,
+    "path": "/saln/summaries/house/2018.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2018.alpha.pdf",
+    "aliases": [],
+    "sha256": "7a668635c8c68835fcd63ca263f8b0e4fdc031eba2ffef22b3b807b82cc277d9"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2018,
+    "path": "/saln/summaries/senate/2018.pdf",
+    "source": "https://web.archive.org/web/20250922012548/https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf",
+    "aliases": [
+      "https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf",
+      "https://web.archive.org/web/2024/https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf"
+    ],
+    "sha256": "b02a3fab9e11f2f25dacb01536fa0f5cdc2d4057131bd2500676def901f27c46"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2018,
+    "label": "2018 (alternate copy)",
+    "path": "/saln/summaries/senate/2018-table.pdf",
+    "source": "https://web.archive.org/web/20240711225525id_/http://legacy.senate.gov.ph/table_2018saln.pdf",
+    "aliases": [
+      "http://legacy.senate.gov.ph/table_2018saln.pdf"
+    ],
+    "sha256": "d37b29f34f5e181b7d1f2d323d5741f57771d57e6a760b22633db8a2ed7cd018"
+  },
+  {
+    "chamber": "Senate",
+    "year": null,
+    "years": [2018, 2019],
+    "label": "2018–2019 (mixed reporting dates)",
+    "path": "/saln/summaries/senate/2018-2019.pdf",
+    "source": "https://web.archive.org/web/20200928084907id_/http://legacy.senate.gov.ph/TABLESALNPOST.pdf",
+    "aliases": [
+      "http://legacy.senate.gov.ph/TABLESALNPOST.pdf"
+    ],
+    "sha256": "2d9d368067b2c7dfce8237d6d144d13ef97700a03e898e818cfdd514dd92b21f"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2019,
+    "path": "/saln/summaries/senate/2019.pdf",
+    "source": "https://web.archive.org/web/20250922012614/https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf",
+    "aliases": [
+      "https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf",
+      "https://web.archive.org/web/2024/https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf"
+    ],
+    "sha256": "a8fcd4f7b90a200521110964f84597980f2be1098cd5bfb8d52c6b5f7e6618ca"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2020,
+    "path": "/saln/summaries/senate/2020.pdf",
+    "source": "https://web.archive.org/web/20241112112908/http://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf",
+    "aliases": [
+      "http://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf",
+      "https://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf"
+    ],
+    "sha256": "ed1d91b90fbb18527cd9c32790043238addea0eb0b49fc9c8cd3e461e710e3b9"
+  }
+]
