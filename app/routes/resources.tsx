@@ -22,8 +22,8 @@ export default function Resources() {
       <p>These tables show declared totals for multiple officials. Each PDF is a copy of the linked source.</p>
       <ul className="divide-y divide-ed-rule">
         {summaries.map(summary => <li key={summary.path} className="flex flex-wrap justify-between gap-2 py-3">
-          <a className="font-semibold text-ed-navy underline" href={summary.path}>{summary.chamber} {summary.year} (PDF)</a>
-          <a className="text-ed-navy underline" href={summary.source}>View source<span className="sr-only"> for {summary.chamber} {summary.year}</span></a>
+          <a className="font-semibold text-ed-navy underline" href={summary.path}>{summary.chamber} {summary.label ?? summary.year} (PDF)</a>
+          <a className="text-ed-navy underline" href={summary.source}>View source<span className="sr-only"> for {summary.chamber} {summary.label ?? summary.year}</span></a>
         </li>)}
       </ul>
     </section>

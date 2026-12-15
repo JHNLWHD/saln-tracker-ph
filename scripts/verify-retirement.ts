@@ -22,7 +22,7 @@ export async function verifyRetirement(record: RetirementRecord, origin: string,
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
   const git = (args: string[]) => execFileSync('git', ['--no-optional-locks', ...args], { cwd: repository, env, maxBuffer: 256 * 1024 * 1024 });
   assert.equal(realpathSync(git(['rev-parse', '--show-toplevel']).toString().trim()), realpathSync(repository), 'Retirement repository root differs from the supplied directory');
-  const pdfPaths = (commit: string) => git(['ls-tree', '-r', '--name-only', '-z', commit, '--', 'public/saln/']).toString().split('\0').filter(path => path.toLowerCase().endsWith('.pdf')).sort();
+  const pdfPaths = (commit: string) => git(['ls-tree', '-r', '--name-only', '-z', commit, '--', 'public/saln/']).toString().split('\0').filter(path => !path.startsWith('public/saln/summaries/') && path.toLowerCase().endsWith('.pdf')).sort();
   const paths = pdfPaths(record.recoveryCommit);
   assert.ok(paths.length, 'Recovery commit must contain Git-held PDFs');
   assert.deepEqual(record.documents.map(row => row.path).sort(), paths, 'Every tracked PDF needs one reviewed mapping');

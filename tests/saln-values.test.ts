@@ -128,9 +128,9 @@ async function checkPages(profiles: LegacyProfile[]) {
       // Only expect local copies when both the source and reporting year match.
       const citation = expectedLinks[0]?.[1];
       if (citation?.includes(String(record.year)) && (citation.startsWith('https://legacy.senate.gov.ph/') || citation.startsWith('https://web.senate.gov.ph/'))) {
-        expectedLinks.unshift(['Open Senate summary (PDF)', `/saln-summaries/senate-${record.year}.pdf`]);
+        expectedLinks.unshift(['Open Senate summary (PDF)', `/saln/summaries/senate/${record.year}.pdf`]);
       } else if (citation?.startsWith('https://docs.congress.hrep.online/') && citation.includes(String(record.year))) {
-        expectedLinks.unshift(['Open House summary (PDF)', `/saln-summaries/house-${record.year}.pdf`]);
+        expectedLinks.unshift(['Open House summary (PDF)', `/saln/summaries/house/${record.year}.pdf`]);
       }
       assert.deepEqual(elements(entry, 'a').map(link => [text(link.body), attribute(link.attributes, 'href')]), expectedLinks, `${label}: source links`);
       if (record.source_url) {

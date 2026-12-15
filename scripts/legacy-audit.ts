@@ -63,6 +63,8 @@ export async function inventoryPdfs(publicDirectory: string) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name), name = `${relative}/${entry.name}`;
       if (entry.isSymbolicLink()) throw new Error("Repository PDF inventory cannot follow symbolic links");
+      // Later summary tables have their own catalog and checksums.
+      if (entry.isDirectory() && name === "/saln/summaries") continue;
       if (entry.isDirectory()) await visit(path, name);
       else if (entry.isFile() && /\.pdf$/i.test(entry.name)) {
         const before = await stat(path), hash = createHash("sha256");

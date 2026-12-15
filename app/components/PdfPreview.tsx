@@ -1,4 +1,3 @@
-import summaries from '../archive/saln-summaries.json';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
@@ -21,7 +20,7 @@ function PdfDocument({ src, title }: { src: string; title: string }) {
 
     async function load() {
       const url = new URL(src, window.location.origin);
-      if (url.origin !== window.location.origin || !(previewPath.test(url.pathname) || summaries.some(summary => summary.path === url.pathname))) {
+      if (url.origin !== window.location.origin || !previewPath.test(url.pathname)) {
         setLoadFailed(true);
         return;
       }

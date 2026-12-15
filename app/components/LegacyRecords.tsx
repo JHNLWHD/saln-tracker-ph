@@ -36,7 +36,7 @@ function legacyPdfPath(href: string) {
   const origin = 'https://saln.bettergov.ph';
   const url = new URL(href, origin);
   // The canonical archive preserves these paths in production and local previews.
-  if (url.origin === origin && /^\/saln\/.+\.pdf$/i.test(url.pathname)) return url.pathname;
+  if (url.origin === origin && /^\/saln\/(?!summaries\/).+\.pdf$/i.test(url.pathname)) return url.pathname;
 }
 
 function LegacySourceLinks({ links }: { links: string[] }) {
