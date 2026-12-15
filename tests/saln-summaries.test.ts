@@ -51,3 +51,55 @@ test('a summary requires the exact citation and year and keeps the original link
   assert.doesNotMatch(render(citation, 2017), /saln\/summaries\//);
   assert.doesNotMatch(render('https://example.org/?url=' + citation, 2018), /saln\/summaries\//);
 });
+
+const mixed = summaries.find(item => item.year === null)!;
+const mixedAlias = mixed.aliases[0];
+const label = '2018–2019 (mixed reporting dates)';
+
+function renderRecords(...entries: [source: string, year: number][]) {
+  const profile = structuredClone(baseline.profiles[0]);
+  profile.saln_records = entries.map(([source, year], index) => ({ ...structuredClone(baseline.profiles[0].saln_records[0]), source_url: source, year, date_filed: `entry ${index}` })) as typeof profile.saln_records;
+  return renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+}
+const entries = (html: string) => html.split('<section id="legacy-entry-').slice(1);
+
+test('the mixed-date Senate table is listed for exactly its two reporting years', () => {
+  assert.deepEqual(summaries.filter(item => item.year === null).map(item => item.years), [[2018, 2019]]);
+  assert.ok(summaries.every(item => item.year === null || Number.isInteger(item.year)));
+});
+
+test('the mixed-date Senate table matches its cited URL and alias in 2018 and 2019 with the entry year', () => {
+  for (const year of [2018, 2019]) {
+    for (const source of [mixed.source, mixedAlias]) {
+      const html = renderRecords([source, year]);
+      assert.ok(html.includes(`href="${mixed.path}"`), `${source} ${year}`);
+      assert.ok(html.includes(`>Open Senate summary · ${label} (PDF)<`));
+      assert.ok(html.includes(`Preview Senate summary · ${label} for ${label} Senate SALN summary`));
+      assert.ok(html.includes(`href="${source}"`));
+      assert.doesNotMatch(html, /null/);
+    }
+  }
+});
+
+test('the mixed-date Senate table is not shown for other years or without its citation', () => {
+  for (const year of [2017, 2020]) assert.doesNotMatch(renderRecords([mixed.source, year]), /saln\/summaries\//);
+  for (const source of ['https://example.org/TABLESALNPOST.pdf', mixed.source.replace('/web/2020', '/web/2021'), mixed.source + '?x=1']) {
+    assert.doesNotMatch(renderRecords([source, 2019]), /saln\/summaries\//);
+  }
+  assert.doesNotMatch(renderRecords(['', 2019]), /saln\/summaries\//);
+  // Other catalog entries keep strict year matching.
+  const senate2019 = summaries.find(item => item.year === 2019)!;
+  assert.doesNotMatch(renderRecords([senate2019.source, 2018]), /saln\/summaries\//);
+});
+
+test('separate 2019 entries keep their own summary, and a December 2019 citation is not the mixed table', () => {
+  const senate2019 = summaries.find(item => item.year === 2019)!;
+  const [first, second, third] = entries(renderRecords([mixed.source, 2019], [senate2019.source, 2019], ['https://example.org/news', 2019]));
+  assert.ok(first.includes(`href="${mixed.path}"`) && !first.includes(senate2019.path));
+  assert.ok(second.includes(`href="${senate2019.path}"`) && !second.includes(mixed.path));
+  assert.doesNotMatch(third, /saln\/summaries\//);
+  // Both original citations stay on the entry that cites both.
+  const both = renderRecords([`${senate2019.source} ${mixed.source}`, 2019]);
+  assert.ok(both.includes(`href="${senate2019.path}"`) && both.includes(`href="${mixed.path}"`));
+  assert.ok(both.includes(`href="${senate2019.source}"`) && both.includes(`href="${mixed.source}"`));
+});

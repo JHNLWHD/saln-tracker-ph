@@ -113,6 +113,7 @@
   {
     "chamber": "Senate",
     "year": null,
+    "years": [2018, 2019],
     "label": "2018–2019 (mixed reporting dates)",
     "path": "/saln/summaries/senate/2018-2019.pdf",
     "source": "https://web.archive.org/web/20200928084907id_/http://legacy.senate.gov.ph/TABLESALNPOST.pdf",

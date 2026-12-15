@@ -165,12 +165,12 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
       label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
     }));
-    const copies = summaries.filter(summary => summary.year === record.year &&
+    const copies = summaries.filter(summary => (summary.years ?? [summary.year]).includes(record.year) &&
       links.some(link => summary.source === link || summary.aliases.includes(link)));
     for (const summary of copies) {
       previews.push({
-        entryId, src: summary.path, year: String(summary.year),
-        title: `${summary.label ?? summary.year} ${summary.chamber} SALN summary`,
+        entryId, src: summary.path, year: String(record.year),
+        title: `${summary.label ?? record.year} ${summary.chamber} SALN summary`,
         label: `Preview ${summary.chamber} summary` + (summary.label ? ` · ${summary.label}` : ''),
       });
     }
