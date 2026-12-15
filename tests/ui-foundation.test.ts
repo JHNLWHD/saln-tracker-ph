@@ -78,9 +78,19 @@ test('navigation has one set of links, an active page, and a reachable skip targ
   assert.match(html, /aria-current="page"[^>]*href="\/about"/);
   assert.equal((html.match(/href="\/about"/g) || []).length, 1);
   assert.match(html, /href="\/"[^>]*>Home<\/a>/);
-  for (const part of [html, render(h(StaticRouter, { location: '/', children: h(Footer) }))]) assert.match(part, /href="\/design"[^>]*>Design<\/a>/);
+  assert.match(html, /href="\/source-tip"[^>]*>Submit a source<\/a>/);
+  for (const part of [html, render(h(StaticRouter, { location: '/', children: h(Footer) }))]) assert.doesNotMatch(part, /href="\/design"/);
   assert.doesNotMatch(html, /href="\/people"/, 'Main navigation must not offer a duplicate browsing page');
   assert.doesNotMatch(html, /#OpenSALN|#PublicSALNNow/);
+});
+
+test('main navigation groups related BetterGov sites after the archive links', () => {
+  const html = render(h(StaticRouter, { location: '/', children: h(Header) }));
+  const related = html.match(/<div class="site-nav-related">(.*?)<\/div><\/nav>/)?.[1];
+  assert.ok(related);
+  assert.match(related, /href="https:\/\/salaries\.bettergov\.ph">Salaries</);
+  assert.match(related, /href="https:\/\/dynasties\.bettergov\.ph">Dynasties</);
+  assert.match(related, /href="https:\/\/about\.bettergov\.ph">About BetterGov\.ph</);
 });
 
 test('the skip link targets the actual main content landmark', () => {
@@ -91,13 +101,17 @@ test('the skip link targets the actual main content landmark', () => {
   assert.ok(html.indexOf('id="main-content"') < html.indexOf('About SALN Tracker PH'));
 });
 
-test('footer separates advocacy from the site description', () => {
+test('footer groups archive links and keeps advocacy separate from the site description', () => {
   const html = render(h(StaticRouter, { location: '/', children: h(Footer) }));
   assert.match(html, /Figures reflect declared assets, liabilities and net worth/);
-  const advocacy = html.slice(html.indexOf('<aside'));
-  assert.match(advocacy, /Advocacy · SALN Tracker PH/);
+  assert.match(html, /<nav\b[^>]*aria-label="[^"]*\bExplore\b[^"]*"|<h[2-6]\b[^>]*>Explore<\/h[2-6]>/);
+  assert.match(html, /<nav\b[^>]*aria-label="[^"]*\bResources\b[^"]*"|<h[2-6]\b[^>]*>Resources<\/h[2-6]>/);
+  assert.match(html, /href="\/source-tip"/);
+  assert.match(html, /href="https:\/\/discord\.com\/invite\//);
+  const advocacy = html.match(/<aside\b[^>]*aria-label="Advocacy"[^>]*>[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(advocacy);
   assert.match(advocacy, /#OpenSALN #PublicSALNNow/);
-  assert.doesNotMatch(html.slice(0, html.indexOf('<aside')), /#OpenSALN|#PublicSALNNow/);
+  assert.doesNotMatch(html.replace(advocacy, ''), /#OpenSALN|#PublicSALNNow/);
 });
 
 test('evidence, empty state, and table preserve source and accessibility semantics', () => {
@@ -177,7 +191,12 @@ test('every page opens with one masthead holding its only h1, with no eyebrow la
     assert.equal((html.match(/<header class="page-masthead[^"]*"><div class="archive-container"><p class="page-masthead-title"/g) ?? []).length, exampleTitles[name] ?? 0, `${name}: example masthead titles`);
     assert.doesNotMatch(html, />(SALN Tracker PH|Person)<\/p>/, `${name}: no eyebrow label`);
   }
-  assert.match(pages.directory, /page-masthead-hero[\s\S]*<form[\s\S]*<\/header>\s*<div class="archive-container[^"]*"><p[^>]*role="status"/);
+  for (const html of [pages.directory, pages.people]) {
+    assert.match(html, /<\/header>\s*<div class="archive-container[^"]*"><aside class="directory-scope"/);
+    const panel = html.slice(html.indexOf('<section class="directory-panel"'));
+    assert.match(panel, /^<section class="directory-panel" aria-labelledby="([^"]+)"><header class="directory-panel-header"><h2 id="\1"/);
+    assert.match(panel, /class="directory-panel-status" role="status" aria-live="polite"[\s\S]*?<div class="directory-toolbar"><form[\s\S]*?<div class="directory-panel-body"/);
+  }
   assert.match(pages.home, /page-masthead-hero/);
   assert.match(pages.profile, /page-masthead(?!-)[\s\S]*All profiles[\s\S]*<dt>SALN entries<\/dt><dd>1<\/dd>[\s\S]*<dt>Term start<\/dt><dd>Not recorded<\/dd>/);
   assert.match(page(h(LegacyPersonProfile, { profile: { ...profile, term_start: '2022-06-30', term_end: '2028-06-30' } })), /<dt>Term start<\/dt><dd>2022-06-30<\/dd>[\s\S]*<dt>Term end<\/dt><dd>2028-06-30<\/dd>/, 'term start and end sit under their own labels');

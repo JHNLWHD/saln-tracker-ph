@@ -33,6 +33,7 @@
     "@react-router/serve": "^7.18.5",
     "drizzle-orm": "^0.45.3",
     "isbot": "^5.1.27",
+    "pdfjs-dist": "5.4.296",
     "posthog-js": "^1.266.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

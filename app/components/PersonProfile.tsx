@@ -4,6 +4,8 @@ import { ArchiveTable, EmptyState } from './ui/Archive';
 import { FinancialSummary, SummarySourceLinks } from './FinancialSummary';
 import { formatAmount, latestSummaryCandidates } from '../archive/financial';
 import { PageMasthead } from './layout/PageMasthead';
+import { OfficialPortrait } from './OfficialPortrait';
+import { FilingPreview, ProfileTimeline, type PreviewSource } from './ProfileTimeline';
 
 const assumptionLabels: Record<Tenure['assumptionMethod'], string> = {
   election: 'Election',
@@ -99,7 +101,28 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
     return office ? [{ tenure, office }] : [];
   });
   const memberships = (record.rosterMemberships ?? []).filter(member => includedTenures.some(({ tenure }) => tenure.id === member.tenureId && tenure.verificationStatus !== 'unverified' && !tenure.disputedFacts.some(fact => fact === 'person' || fact === 'office')));
-  const years = [...new Set(record.filings.map(filing => filing.reportingDate.value.slice(0, 4)))].sort().reverse();
+  const filingsByYear = new Map<string, PersonRecord['filings']>();
+  for (const filing of record.filings) {
+    const year = filing.reportingDate.value.slice(0, 4);
+    const filings = filingsByYear.get(year);
+    if (filings) filings.push(filing);
+    else filingsByYear.set(year, [filing]);
+  }
+  const reportingPeriods = [...filingsByYear.entries()].sort(([a], [b]) => b.localeCompare(a));
+  const previews = new Map<string, PreviewSource>();
+  const years = reportingPeriods.map(([year, filings]) => {
+    filings.sort((a, b) => a.reportingDate.value < b.reportingDate.value ? 1 : a.reportingDate.value > b.reportingDate.value ? -1 : a.id < b.id ? -1 : 1);
+    let preview: PreviewSource | undefined;
+    for (const filing of filings) {
+      for (const document of record.sourceDocuments) {
+        if (document.filingId !== filing.id || document.mediaType !== 'application/pdf') continue;
+        const source = { entryId: filing.id, year, src: `/documents/${document.sha256}`, title: document.fileName };
+        previews.set(document.id, source);
+        preview ??= source;
+      }
+    }
+    return { year, href: `#${id}-year-${year}`, count: filings.length, preview };
+  });
   const sourceTipHref = `/source-tip?person=${encodeURIComponent(person.id)}`;
   const timeline = record.financialSummaries.flatMap(summary => {
     const filing = record.filings.find(filing => filing.id === summary.filingId);
@@ -109,7 +132,13 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
 
   return (
     <>
-      <PageMasthead title={person.canonicalName} lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')} />
+      <PageMasthead
+        variant="hero"
+        title={person.canonicalName}
+        lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')}
+        before={<a className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm" href="/people?view=reviewed"><span aria-hidden="true">←</span> Browse officials</a>}
+        aside={<OfficialPortrait slug={person.slug} name={person.canonicalName} withCredit />}
+      />
       <article className="archive-container space-y-8 py-8 md:py-10">
       <div className="space-y-3">
         {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-latest-totals`} className="archive-card space-y-4">
@@ -151,67 +180,81 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
             <p><a className="underline text-ed-navy" href={sourceTipHref}>Suggest a Source Document</a></p>
           </EmptyState>
         )}
-        {years.map(year => <section key={year} className="space-y-6" aria-labelledby={`${id}-year-${year}`}><h3 id={`${id}-year-${year}`}>Reporting periods in {year}</h3>{record.filings.filter(filing => filing.reportingDate.value.startsWith(year)).sort((a, b) => a.reportingDate.value < b.reportingDate.value ? 1 : a.reportingDate.value > b.reportingDate.value ? -1 : a.id < b.id ? -1 : 1).map(filing => {
-          const documents = record.sourceDocuments.filter(document => document.filingId === filing.id);
-          const hasReviewedTotals = record.financialSummaries.some(summary => summary.filingId === filing.id);
-          const summary = record.financialSummaries.find(summary => summary.filingId === filing.id);
-          return (
-            <section key={filing.id} aria-labelledby={`${id}-filing-${filing.id}`} className="space-y-4 border-b border-ed-rule pb-6">
-              <div>
-                <p className="archive-label">Filing</p>
-                <h4 id={`${id}-filing-${filing.id}`}>Reporting Date: <EvidenceDate date={filing.reportingDate} /></h4>
-              </div>
-              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-                <dt className="font-semibold">Filer Name</dt><dd>{filing.filerName}</dd>
-                <dt className="font-semibold">Execution Date</dt><dd><EvidenceDate date={filing.executionDate} /></dd>
-                <dt className="font-semibold">Receipt Date</dt><dd><EvidenceDate date={filing.receiptDate} /></dd>
-              </dl>
-              {summary && <FinancialSummary summary={summary} documents={record.sourceDocuments} />}
-              {!hasReviewedTotals && <p className="archive-muted">Totals not transcribed. No reviewed summary totals are available for this Filing. Inspect the Source Document for the declared information.</p>}
-              {documents.length === 0 ? <p>No source document is available for this filing.</p> : (
-                <ArchiveTable caption={`Source Documents for ${filing.filerName} (${filing.reportingDate.value})`}>
-                  <thead><tr><th scope="col">Source Document</th><th scope="col">Provenance</th><th scope="col">Transcription Level</th><th scope="col">Actions</th></tr></thead>
-                  <tbody>
-                    {documents.map(document => {
-                      const copies = documents.filter(copy => copy.sha256 === document.sha256);
-                      if (copies[0].id !== document.id) return null;
-                      const href = `/documents/${document.sha256}`;
-                      return (
-                        <tr key={document.id}>
-                          <td className="min-w-[12rem]">
-                            <p className="font-semibold break-words">{document.fileName}</p>
-                            <p className="archive-muted">{document.mediaType} · {document.byteSize.toLocaleString('en-PH')} bytes</p>
-                            <p className="archive-muted">Availability: acquired copy</p>
-                            {copies.length > 1 && <details><summary>{copies.length} exact copies</summary><ul className="space-y-3">{copies.map(copy => <li key={copy.id}><p>{copy.fileName}: {copy.provenanceNote}</p>{copy.originalUrl && <a href={copy.originalUrl}>Original source</a>}<p>{provenanceLabels[copy.provenanceType]} · {transcriptionLabels[copy.transcriptionLevel]}</p><p>Acquisition Date: <EvidenceDate date={copy.acquisitionDate} /></p><p>Official Release Date: <EvidenceDate date={copy.officialReleaseDate} /></p><p>Added to SALN Tracker: {copy.archivePublicationDate}</p></li>)}</ul></details>}
-                          </td>
-                          <td className="min-w-[18rem] space-y-2">
-                            <p className="font-semibold">{provenanceLabels[document.provenanceType]}</p>
-                            <details><summary className="cursor-pointer py-2 text-ed-navy underline">Provenance details</summary><div className="mt-2 space-y-3">
-                            <p>{document.provenanceNote}</p>
-                            {document.originalUrl && <a className="text-ed-navy underline" href={document.originalUrl}>Original source<span className="sr-only"> for {document.fileName}</span></a>}
-                            <dl className="space-y-1">
-                              <div><dt className="font-semibold">Official Release Date</dt><dd><EvidenceDate date={document.officialReleaseDate} /></dd></div>
-                              <div><dt className="font-semibold">Acquisition Date</dt><dd><EvidenceDate date={document.acquisitionDate} /></dd></div>
-                              <div><dt className="font-semibold">Added to SALN Tracker</dt><dd><time dateTime={document.archivePublicationDate}>{document.archivePublicationDate}</time></dd></div>
-                            </dl>
-                            </div></details>
-                          </td>
-                          <td>{transcriptionLabels[document.transcriptionLevel]}</td>
-                          <td>
-                            <div className="flex flex-col items-start gap-3">
-                              <a className="text-ed-navy underline" href={href}>Open<span className="sr-only"> {document.fileName}</span></a>
-                              <a className="text-ed-navy underline" href={`${href}?download=1`} download={document.fileName}>Download<span className="sr-only"> {document.fileName}</span></a>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </ArchiveTable>
-              )}
+        <ProfileTimeline key={person.id} items={years}>
+          {reportingPeriods.map(([year, filings]) => (
+            <section key={year} className="space-y-4" aria-labelledby={`${id}-year-${year}`}>
+              <h3 id={`${id}-year-${year}`}>Reporting periods in {year}</h3>
+              {filings.map(filing => {
+                const documents = record.sourceDocuments.filter(document => document.filingId === filing.id);
+                const summary = record.financialSummaries.find(summary => summary.filingId === filing.id);
+                return (
+                  <section key={filing.id} aria-labelledby={`${id}-filing-${filing.id}`} className="profile-filing">
+                    <header className="profile-filing-header">
+                      <p className="archive-label">Filing</p>
+                      <h4 id={`${id}-filing-${filing.id}`}>Reporting Date: <EvidenceDate date={filing.reportingDate} /></h4>
+                    </header>
+                    <FilingPreview entryId={filing.id}>{previewButton => (
+                      <div className="space-y-4">
+                        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+                          <dt className="font-semibold">Filer Name</dt><dd>{filing.filerName}</dd>
+                          <dt className="font-semibold">Execution Date</dt><dd><EvidenceDate date={filing.executionDate} /></dd>
+                          <dt className="font-semibold">Receipt Date</dt><dd><EvidenceDate date={filing.receiptDate} /></dd>
+                        </dl>
+                        {summary ? <FinancialSummary summary={summary} documents={record.sourceDocuments} /> : <p className="archive-muted">Totals not transcribed. No reviewed summary totals are available for this Filing. Inspect the Source Document for the declared information.</p>}
+                        {documents.length === 0 ? <p>No source document is available for this filing.</p> : (
+                          <ArchiveTable caption={`Source Documents for ${filing.filerName} (${filing.reportingDate.value})`}>
+                            <thead><tr><th scope="col">Source Document</th><th scope="col">Provenance</th><th scope="col">Transcription Level</th><th scope="col">Actions</th></tr></thead>
+                            <tbody>
+                              {documents.map(document => {
+                                const copies = documents.filter(copy => copy.sha256 === document.sha256);
+                                if (copies[0].id !== document.id) return null;
+                                const preview = previews.get(document.id);
+                                const href = `/documents/${document.sha256}`;
+                                return (
+                                  <tr key={document.id}>
+                                    <td className="min-w-[8rem]">
+                                      <p className="font-semibold break-words">{document.fileName}</p>
+                                      <p className="archive-muted">{document.mediaType} · {document.byteSize.toLocaleString('en-PH')} bytes</p>
+                                      <p className="archive-muted">Availability: acquired copy</p>
+                                      {copies.length > 1 && <details><summary>{copies.length} exact copies</summary><ul className="space-y-3">{copies.map(copy => <li key={copy.id}><p>{copy.fileName}: {copy.provenanceNote}</p>{copy.originalUrl && <a href={copy.originalUrl}>Original source</a>}<p>{provenanceLabels[copy.provenanceType]} · {transcriptionLabels[copy.transcriptionLevel]}</p><p>Acquisition Date: <EvidenceDate date={copy.acquisitionDate} /></p><p>Official Release Date: <EvidenceDate date={copy.officialReleaseDate} /></p><p>Added to SALN Tracker: {copy.archivePublicationDate}</p></li>)}</ul></details>}
+                                    </td>
+                                    <td className="min-w-[10rem] space-y-2">
+                                      <p className="font-semibold">{provenanceLabels[document.provenanceType]}</p>
+                                      <details>
+                                        <summary className="cursor-pointer py-2 text-ed-navy underline">Provenance details</summary>
+                                        <div className="mt-2 space-y-3">
+                                          <p>{document.provenanceNote}</p>
+                                          {document.originalUrl && <a className="text-ed-navy underline" href={document.originalUrl}>Original source<span className="sr-only"> for {document.fileName}</span></a>}
+                                          <dl className="space-y-1">
+                                            <div><dt className="font-semibold">Official Release Date</dt><dd><EvidenceDate date={document.officialReleaseDate} /></dd></div>
+                                            <div><dt className="font-semibold">Acquisition Date</dt><dd><EvidenceDate date={document.acquisitionDate} /></dd></div>
+                                            <div><dt className="font-semibold">Added to SALN Tracker</dt><dd><time dateTime={document.archivePublicationDate}>{document.archivePublicationDate}</time></dd></div>
+                                          </dl>
+                                        </div>
+                                      </details>
+                                    </td>
+                                    <td>{transcriptionLabels[document.transcriptionLevel]}</td>
+                                    <td>
+                                      <div className="profile-document-actions flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        {preview && previewButton(preview)}
+                                        <a className="text-ed-navy underline" href={href}>Open<span className="sr-only"> {document.fileName}</span></a>
+                                        <a className="text-ed-navy underline" href={`${href}?download=1`} download={document.fileName}>Download<span className="sr-only"> {document.fileName}</span></a>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </ArchiveTable>
+                        )}
+                      </div>
+                    )}</FilingPreview>
+                  </section>
+                );
+              })}
             </section>
-          );
-        })}</section>)}
+          ))}
+        </ProfileTimeline>
       </section>
 
       {timeline.length >= 2 && <section aria-labelledby={`${id}-timeline`} className="space-y-3"><h2 id={`${id}-timeline`}>Declared net-worth timeline</h2><p className="archive-muted">Only reviewed Summary Transcriptions are shown. Unrepresented periods have no implied value.</p><ol className="space-y-4 border-l-2 border-ed-rule pl-4">{timeline.map(({ summary, filing }) => <li key={filing.id}><a className="underline text-ed-navy" href={`#${id}-filing-${filing.id}`}><EvidenceDate date={filing.reportingDate} /> · {formatAmount(summary.declaredNetWorth)}</a><p className="archive-muted text-sm">Filer Name: {filing.filerName}</p></li>)}</ol></section>}

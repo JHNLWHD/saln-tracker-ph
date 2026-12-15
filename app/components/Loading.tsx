@@ -30,11 +30,14 @@ function Skeleton({ hero }: { hero?: boolean }) {
       <Bar className="h-5 w-full max-w-lg" />
     </PageMasthead>
     <div className="archive-container py-8 md:py-10">
-      <div className="border-t border-ed-ink">
-        {[1, 2, 3, 4].map(key => <div key={key} className="official-row">
-          <div className="space-y-2"><Bar className="h-5 w-56 max-w-full" /><Bar className="h-4 w-40" /></div>
-          <Bar className="h-8 w-full max-w-md" />
-          <Bar className="h-11 w-32" />
+      <div className="official-grid">
+        {[1, 2, 3, 4, 5].map(key => <div key={key} className="official-card">
+          <div className="official-card-photo"><Bar className="mx-auto h-full w-24" /></div>
+          <div className="official-card-content">
+            <div className="official-card-heading space-y-2"><Bar className="h-4 w-36 max-w-full" /><Bar className="h-3 w-24 max-w-full" /></div>
+            <div className="official-card-record space-y-2"><Bar className="h-3 w-12" /><Bar className="h-5 w-28 max-w-full" /><Bar className="h-8 w-full" /></div>
+            <div className="official-card-footer min-h-10"><Bar className="h-3 w-20" /><Bar className="h-3 w-16" /></div>
+          </div>
         </div>)}
       </div>
     </div>

@@ -192,6 +192,7 @@ export interface RosterRow {
   personId: string;
   slug: string;
   canonicalName: string;
+  officeId: string;
   officeName: string;
   documentCount: number;
   latestSummary: DeclaredFinancialSummary | null;

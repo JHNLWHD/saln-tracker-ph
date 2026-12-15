@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { serializePublicSnapshot } from '../app/archive/snapshot.server';
+import { salnExplorerHeading } from '../app/page-meta';
 import { rehearseStageOne, verifyReleaseHttp } from '../scripts/verify-release';
 
 test('release rehearsal reconciles the fixed baseline and HTTP acceptance rejects a mismatched public snapshot', async () => {
@@ -66,7 +67,7 @@ test('HTTP acceptance requires aliases to stay on the named deployment', async (
   let legacyHome = false;
   let directDataAlias = '';
   let legacyResponse: { status: number; location?: string } | null = null;
-  const pageHeadings = new Map([['/?view=reviewed', 'Explore declared assets and net worth'], ['/people?view=reviewed', 'Find and browse People'], ['/about', 'About SALN Tracker PH'], ['/resources', 'Resources'], ['/source-tip', 'Suggest a source'], ...artifacts.snapshot.data.people.map(person => [`/official/${encodeURIComponent(person.slug)}?view=reviewed`, person.canonicalName] as const)]);
+  const pageHeadings = new Map([['/?view=reviewed', salnExplorerHeading], ['/people?view=reviewed', 'Find and browse People'], ['/about', 'About SALN Tracker PH'], ['/resources', 'Resources'], ['/source-tip', 'Suggest a source'], ...artifacts.snapshot.data.people.map(person => [`/official/${encodeURIComponent(person.slug)}?view=reviewed`, person.canonicalName] as const)]);
   const other = createServer((_request, response) => response.end('Another deployment'));
   other.listen(0, '127.0.0.1'); await once(other, 'listening');
   const otherAddress = other.address(); assert.ok(otherAddress && typeof otherAddress === 'object');

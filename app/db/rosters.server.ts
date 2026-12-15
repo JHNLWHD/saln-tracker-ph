@@ -122,7 +122,7 @@ export async function readArchiveHome(tx: ArchiveReader): Promise<ArchiveHome> {
   for (const snapshot of latest) {
     const [{ memberCount }] = await tx.select({ memberCount: count() }).from(schema.rosterMembers).where(eq(schema.rosterMembers.snapshotId, snapshot.id));
     const rows = await tx.select({ tenureId: schema.tenures.id, personId: schema.people.id, slug: schema.people.slug,
-      canonicalName: effectiveField<string>("person", schema.people.id, "canonicalName", schema.people.canonicalName), officeName: schema.offices.name,
+      canonicalName: effectiveField<string>("person", schema.people.id, "canonicalName", schema.people.canonicalName), officeId: schema.offices.id, officeName: schema.offices.name,
       documentCount: sql<number>`(select count(distinct ${schema.sourceDocuments.sha256}) from ${schema.sourceDocuments} inner join ${schema.filings} on ${schema.filings.id} = ${schema.sourceDocuments.filingId} where ${canonicalPersonId(schema.filings.personId)} = ${schema.people.id})`.mapWith(Number),
     }).from(schema.tenures).innerJoin(schema.people, eq(schema.people.id, canonicalPersonId(schema.tenures.personId))).innerJoin(schema.offices, eq(schema.offices.id, schema.tenures.officeId))
       .innerJoin(schema.rosterMembers, and(eq(schema.rosterMembers.tenureId, schema.tenures.id), eq(schema.rosterMembers.snapshotId, snapshot.id)))

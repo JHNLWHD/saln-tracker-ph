@@ -114,10 +114,24 @@ test('Document-only Filing shows provenance and separate stable open/download ac
   assert.match(html, /Document only/);
   assert.match(html, /<p>Totals not transcribed\. Inspect the Source Documents below\.<\/p>/);
   assert.match(html, /No reviewed summary totals are available for this Filing/);
+  assert.match(html, /aria-label="Reporting timeline".*href="#[^"]+-year-2024"><span>2024<\/span>/);
+  assert.match(html, /aria-expanded="false" aria-label="Preview PDF for sample-saln.pdf">Preview PDF<\/button>/);
+  assert.doesNotMatch(html, /<canvas/);
   assert.ok(html.includes(`href="${route}">Open<span class="sr-only"> sample-saln.pdf</span>`));
   assert.ok(html.includes(`href="${route}?download=1" download="sample-saln.pdf">Download<span class="sr-only"> sample-saln.pdf</span>`));
   assert.match(html, /<th scope="col">Provenance<\/th>/);
   assert.doesNotMatch(html, /No SALN documents available|₱0|2024-12-31|2026-09-01|private-storage-key/);
+});
+
+test('image Source Documents retain their links without a PDF preview action', () => {
+  const value = documentRecord();
+  const document = value.sourceDocuments[0];
+  document.fileName = 'saln-scan.jpg';
+  document.mediaType = 'image/jpeg';
+  const html = render(value);
+  assert.doesNotMatch(html, /Preview PDF/);
+  assert.match(html, /href="\/documents\/a{64}">Open<span class="sr-only"> saln-scan.jpg<\/span>/);
+  assert.match(html, /href="\/documents\/a{64}\?download=1" download="saln-scan.jpg">Download/);
 });
 
 test('same-period Filings and their multiple Source Documents remain separate', () => {

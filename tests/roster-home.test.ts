@@ -55,6 +55,7 @@ test("reviewed executive roster uses actual cited Tenures, stable identities and
     const markup = renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(ArchiveHome, { data: home })));
     assert.match(markup, /Officeholders as of/); assert.match(markup, /Totals not transcribed/);
     assert.match(markup, /No SALN documents available/); assert.match(markup, /<article aria-label="Ferdinand R\. Marcos Jr\."/); assert.match(markup, /View Filings/);
+    assert.match(markup, /class="official-featured"[\s\S]*class="official-card official-card-president"[\s\S]*class="official-card official-card-vice-president"/);
     assert.ok(markup.indexOf("President of the Philippines") < markup.indexOf("Vice President of the Philippines"));
     const multipleOffices = structuredClone(home);
     multipleOffices.rosters[0].rows[1].documentCount = 1;
@@ -86,6 +87,9 @@ test('a later review replaces an equal-date Snapshot even when its ID sorts last
     const home = await createDbArchive(state.db).readHome();
     assert.equal(home.rosters[0].snapshot.id, 'z-replacement');
     assert.deepEqual(home.rosters[0].rows.map(row => row.officeName), ['Vice President of the Philippines']);
+    const markup = renderToStaticMarkup(React.createElement(MemoryRouter, {}, React.createElement(ArchiveHome, { data: home })));
+    assert.match(markup, /class="official-grid"/);
+    assert.doesNotMatch(markup, /official-featured|official-card-vice-president/);
   } finally { await state.close(); }
 });
 

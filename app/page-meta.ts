@@ -2,6 +2,8 @@ const origin = 'https://saln.bettergov.ph';
 const image = `${origin}/saln-tracker-ph.png`;
 const imageAlt = 'SALN Tracker PH — Public officials and their SALNs. saln.bettergov.ph · BetterGov.ph';
 
+export const salnExplorerHeading = 'SALN Explorer - browse declared assets and net worth';
+
 type Preview = {
   path: '/' | '/about' | '/resources' | `/official/${string}`;
   search?: string;

@@ -95,7 +95,7 @@ async function checkPages(profiles: LegacyProfile[]) {
     const matchingCards = cards.filter(card => attribute(card.attributes, 'aria-label') === profile.name);
     assert.equal(matchingCards.length, 1, `${profile.id}: one Home card`);
     const card = matchingCards[0].body;
-    const heading = elements(card, 'h3');
+    const heading = [...elements(card, 'h2'), ...elements(card, 'h4')];
     assert.deepEqual(heading.map(row => text(row.body)), [profile.name], `${profile.id}: Home name`);
     assert.equal(attribute(elements(heading[0].body, 'a')[0].attributes, 'href'), path, `${profile.id}: Home profile link`);
     const latestYear = Math.max(...profile.saln_records.map(record => record.year));
