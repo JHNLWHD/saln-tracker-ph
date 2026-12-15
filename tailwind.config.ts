@@ -7,7 +7,7 @@ export default {
     extend: {
       colors: { ed: colors },
       fontFamily: fonts,
-      maxWidth: { page: '94rem' },
+      maxWidth: { page: '90rem' },
     },
   },
   plugins: [],

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { legacyDirectoryFilters, legacyDirectoryOptions } from '../app/archive/legacy-directory';
 import { meta as about } from '../app/routes/about';
 import { meta as home } from '../app/routes/home';
 import { meta as resources } from '../app/routes/resources';
@@ -10,12 +11,14 @@ import { meta as notFound } from '../app/routes/$';
 
 const location = { pathname: '/', search: '?utm_source=private', hash: '#private', key: 'test', state: null };
 const legacy = { capturedAt: '2026-10-18', profiles: [] };
+const legacyRecords = { legacy, options: legacyDirectoryOptions(legacy.profiles) };
+const filters = legacyDirectoryFilters(new URLSearchParams());
 const origin = 'https://saln.bettergov.ph';
 
 test('public pages share their own title, description and clean destination with one large preview', () => {
   const pages = [
-    ['/', home({ data: { query: '', records: { legacy } }, location })],
-    ['/?view=reviewed', home({ data: { query: '', records: { archive: { rosters: [], recentlyAdded: [] } } }, location: { ...location, search: '?view=reviewed&utm_source=private' } })],
+    ['/', home({ data: { query: '', filters, records: legacyRecords }, location })],
+    ['/?view=reviewed', home({ data: { query: '', filters, records: { archive: { rosters: [], recentlyAdded: [] } } }, location: { ...location, search: '?view=reviewed&utm_source=private' } })],
     ['/about', about()],
     ['/resources', resources()],
   ] as const;
@@ -51,8 +54,9 @@ test('the public PNG matches the declared image dimensions', async () => {
 });
 
 test('search, private and noindex pages retain robots directives without previews', () => {
-  const search = home({ data: { query: 'private', records: { legacy } }, location });
-  for (const [tags, robots] of [[search, 'noindex,follow'], [sourceTip(), 'noindex,nofollow'], [design(), 'noindex'], [notFound(), 'noindex']] as const) {
+  const search = home({ data: { query: 'private', filters: { ...filters, q: 'private' }, records: legacyRecords }, location });
+  const status = home({ data: { query: '', filters: { ...filters, status: 'active' }, records: legacyRecords }, location: { ...location, search: '?status=active' } });
+  for (const [tags, robots] of [[search, 'noindex,follow'], [status, 'noindex,follow'], [sourceTip(), 'noindex,nofollow'], [design(), 'noindex'], [notFound(), 'noindex']] as const) {
     assert.ok(tags.some(tag => 'name' in tag && tag.name === 'robots' && tag.content === robots));
     assert.doesNotMatch(JSON.stringify(tags), /og:|twitter:/);
   }

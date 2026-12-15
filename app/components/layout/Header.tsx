@@ -1,26 +1,39 @@
 import { Link, NavLink } from 'react-router';
 
+const betterGovSites = [
+  { name: 'Salaries', url: 'https://salaries.bettergov.ph' },
+  { name: 'Dynasties', url: 'https://dynasties.bettergov.ph' },
+  { name: 'About BetterGov.ph', url: 'https://about.bettergov.ph' },
+];
+
 export function Header() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <header>
-        <div className="site-strip on-navy">
-          <p className="archive-container py-2">A volunteer project by <a href="https://bettergov.ph/" target="_blank" rel="noopener noreferrer">BetterGov.ph</a></p>
-        </div>
-        <div className="site-header">
-          <div className="archive-container site-header-inner">
+      <div className="site-strip on-navy">
+        <p className="archive-container">A volunteer project by <a href="https://bettergov.ph/" target="_blank" rel="noopener noreferrer">BetterGov.ph</a></p>
+      </div>
+      <header className="site-header">
+        <div className="archive-container">
+          <div className="site-header-brand">
             <Link to="/" className="site-brand" aria-label="SALN Tracker PH home">
-              <strong>SALN Tracker <span>PH</span></strong>
-              <span className="site-tagline">Public officials and their SALNs</span>
+              <img src="/bettergov-logo-blue.png" width={800} height={200} alt="" />
+              <span className="site-brand-copy">
+                <strong>SALN Tracker PH</strong>
+                <span>Statements of Assets, Liabilities and Net Worth</span>
+              </span>
             </Link>
-            <nav aria-label="Main navigation" className="site-nav">
+          </div>
+          <nav aria-label="Main navigation" className="site-nav">
+            <div className="site-nav-main">
               <NavLink to="/" end>Home</NavLink>
               <NavLink to="/about">About</NavLink>
               <NavLink to="/resources">Resources</NavLink>
-              <NavLink to="/design">Design</NavLink>
-            </nav>
-          </div>
+            </div>
+            <div className="site-nav-related">
+              {betterGovSites.map(({ name, url }) => <a key={url} href={url}>{name}<span aria-hidden="true">↗</span></a>)}
+            </div>
+          </nav>
         </div>
       </header>
     </>

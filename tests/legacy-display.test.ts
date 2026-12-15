@@ -1,6 +1,6 @@
 import { routeArgs } from './route-args';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,6 +8,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { LegacyDirectory, LegacyPersonProfile } from '../app/components/LegacyRecords';
+import { officialPortraits } from '../app/design/official-portraits';
 import { connectArchive } from '../app/db/client.server';
 import { migrateArchive } from '../scripts/migrate';
 import { legacyCopySchema } from '../scripts/legacy-copy';
@@ -169,10 +170,84 @@ test('legacy browsing groups current and former officials by branch with Preside
     profile('senator-b', 'B senator', 'Senator', 'LEGISLATIVE'),
   ] };
   const before = structuredClone(data);
-  const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyDirectory, { data })));
+  const render = (profiles: LegacyProfile[]) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyDirectory, { data: { ...data, profiles } })));
+  const html = render(data.profiles);
   assert.deepEqual([...html.matchAll(/<article[^>]*aria-label="([^"]+)"/g)].map(match => match[1]), ['Z president', 'A vice president', 'B senator', 'Z senator', 'Y chairperson', 'Z chairperson', 'A commissioner', 'Z commissioner', 'B commissioner', 'A former president', 'Another profile']);
+  const directoryStart = html.indexOf('<section class="directory-panel"');
+  assert.ok(directoryStart > 0);
+  const lead = html.slice(0, directoryStart);
+  assert.match(lead, /class="official-featured[ "]/);
+  assert.match(lead, /<article(?=[^>]*aria-label="Z president")(?=[^>]*class="[^"]*official-card-president[ "])[^>]*>/);
+  assert.match(lead, /<article(?=[^>]*aria-label="A vice president")(?=[^>]*class="[^"]*official-card-vice-president[ "])[^>]*>/);
+  assert.deepEqual([...lead.matchAll(/<h2\b[^>]*><a[^>]*>([^<]+)<\/a><\/h2>/g)].map(match => match[1]), ['Z president', 'A vice president']);
+  assert.doesNotMatch(html.slice(directoryStart), /<article[^>]*aria-label="(?:Z president|A vice president)"/);
   for (const heading of ['Current officials', 'Former officials', 'Executive Branch', 'Legislative Branch', 'Constitutional Commissions', 'Agency not recorded']) assert.ok(html.includes(heading), heading);
+  const singleExecutive = render(data.profiles.filter(person => person.id !== 'vp'));
+  assert.doesNotMatch(singleExecutive, /official-featured|official-card-president/);
+  assert.match(singleExecutive, /<article[^>]*aria-label="Z president"/);
+  const duplicateExecutive = render([...data.profiles, profile('duplicate-president', 'Another president', 'President', 'EXECUTIVE')]);
+  assert.doesNotMatch(duplicateExecutive, /official-featured/);
   assert.deepEqual(data, before, 'Display grouping must not change the preserved source data');
+});
+
+test('directory cards show local portraits and profiles credit their sources', async () => {
+  const profile: LegacyProfile = baseline.profiles.find(person => person.id === 'alan-peter-cayetano')!;
+  const render = (content: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, content));
+  const directory = render(createElement(LegacyDirectory, { data: { ...baseline, profiles: [profile] } }));
+  assert.match(directory, /class="official-grid[ "]/);
+  assert.match(directory, /<article[^>]*aria-label="Alan Peter Cayetano"[^>]*>[\s\S]*?<img[^>]*src="\/officials\/alan-peter-cayetano\.webp" alt=""[^>]*>[\s\S]*?<h4>[^<]*<a[^>]*>Alan Peter Cayetano<\/a>/);
+
+  const page = render(createElement(LegacyPersonProfile, { profile }));
+  assert.match(page, /alt="Portrait of Alan Peter Cayetano"/);
+  assert.match(page, /<figcaption><a href="https:\/\/commons\.wikimedia\.org\/[^"]+">Photo<\/a> by Senate of the Philippines/);
+
+  const noPortrait = render(createElement(LegacyPersonProfile, { profile: { ...profile, id: 'without-local-portrait' } }));
+  assert.doesNotMatch(noPortrait, /<img|<figcaption/);
+
+  const assets = new Set(Object.values(officialPortraits).flatMap(portrait => portrait ? [portrait.src] : []));
+  await Promise.all([...assets].map(src => access(new URL(`../public${src}`, import.meta.url))));
+});
+
+test('Home combines URL-backed filters and displays the selected reporting year', async () => {
+  const prior = { ARCHIVE_ENVIRONMENT: process.env.ARCHIVE_ENVIRONMENT, ARCHIVE_ADAPTER: process.env.ARCHIVE_ADAPTER };
+  Object.assign(process.env, { ARCHIVE_ENVIRONMENT: 'preview', ARCHIVE_ADAPTER: 'local' });
+  try {
+    const { loader: home } = await import('../app/routes/home');
+    const load = (search: string) => home(routeArgs({ request: new Request(`http://localhost/${search}`), params: {}, context: {} }, '/'));
+    const search = '?q=president&branch=EXECUTIVE&status=active&year=2022';
+    const { data: result } = await load(search);
+    const { legacy, options } = await result.records;
+    assert.ok(legacy);
+    assert.deepEqual(legacy.profiles.map(profile => profile.id), ['ferdinand-bongbong-romualdez-marcos-jr', 'sara-zimmerman-duterte']);
+    for (const profile of legacy.profiles) assert.deepEqual(profile, baseline.profiles.find(row => row.id === profile.id));
+
+    const html = renderToStaticMarkup(createElement(StaticRouter, { location: `/${search}` }, createElement(LegacyDirectory, { data: legacy, filters: result.filters, options })));
+    for (const [field, value] of Object.entries({ branch: 'EXECUTIVE', status: 'active', year: '2022' })) {
+      const select = html.match(new RegExp(`<select\\b[^>]*name="${field}"[^>]*>([\\s\\S]*?)</select>`))?.[1];
+      assert.ok(select, field);
+      assert.match(select, new RegExp(`<option(?=[^>]*value="${value}")(?=[^>]*selected="")[^>]*>`), field);
+    }
+    assert.match(html, /<option[^>]*value="CONSTITUTIONAL_COMMISSION"/, 'A filtered view keeps options from the full archive');
+    assert.match(html, /role="status"[^>]*>2 profiles · 2 SALN entries/);
+    assert.doesNotMatch(html, /class="official-featured[ "]/);
+    const toolbarStart = html.indexOf('<div class="directory-toolbar"');
+    assert.ok(toolbarStart > 0);
+    assert.doesNotMatch(html.slice(0, toolbarStart), /<article\b/);
+    const results = html.slice(toolbarStart);
+    assert.equal((results.match(/<article\b/g) ?? []).length, 2);
+    const profileLinks = [...results.matchAll(/<h4\b[^>]*><a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(profileLinks, legacy.profiles.map(profile => `/official/${encodeURIComponent(profile.id)}`));
+    assert.match(html, /₱960,700,422\.23/);
+    assert.match(html, /₱71,658,841\.00/);
+    assert.doesNotMatch(html, /₱1,375,378,062\.74/, 'A selected year shows its reported amount');
+    const noMatches = await (await load('?branch=LEGISLATIVE&status=inactive&year=2022')).data.records;
+    assert.deepEqual(noMatches.legacy?.profiles, []);
+    for (const invalid of ['?branch=EXECUTIVE&branch=LEGISLATIVE', '?status=active&status=inactive', '?year=0000']) {
+      await assert.rejects(load(invalid), error => error instanceof Response && error.status === 400, invalid);
+    }
+  } finally {
+    for (const [key, value] of Object.entries(prior)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
 });
 
 test('home, directory and profile expose every migrated record without promoting legacy totals into reviewed data', async () => {
@@ -216,6 +291,9 @@ test('home, directory and profile expose every migrated record without promoting
     assert.equal((await (await home(args('/?q=absent'))).data.records).legacy?.profiles.length, 0);
     for (const [path, target] of [['/people', '/'], ['/people?q=Commissioner', '/?q=Commissioner'], ['/people?q=Legacy+Person', '/?q=Legacy+Person']]) await assert.rejects(people(args(path)), error => error instanceof Response && error.status === 301 && error.headers.get('Location') === target);
     assert.equal((await (await people(args('/people?view=reviewed'))).data.directory).total, 0);
+    const { data: reviewedPeriod } = await people(args('/people?year=2024'));
+    assert.equal(reviewedPeriod.filters.year, '2024', 'Existing period-filtered directory URLs continue to use the Reviewed Archive');
+    assert.equal((await reviewedPeriod.directory).total, 0);
     for (const path of ['/people?q=a&q=b', '/people?amount=1', '/people?view=unknown']) await assert.rejects(people(args(path)), error => error instanceof Response && error.status === 400);
     for (const path of ['/?q=a&q=b', '/?q=' + 'a'.repeat(129), '/?view=unknown', '/?view=reviewed&view=reviewed']) await assert.rejects(home(args(path)), error => error instanceof Response && error.status === 400);
     await assert.rejects(home(args('/?q=Legacy&view=reviewed')), error => error instanceof Response && error.status === 302 && error.headers.get('Location') === '/people?q=Legacy&view=reviewed');

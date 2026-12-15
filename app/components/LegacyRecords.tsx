@@ -2,10 +2,13 @@ import { Link } from 'react-router';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
 import { FinancialTotals } from './FinancialTotals';
 import { formatAmount } from '../archive/financial';
-import { ArchiveTable, EmptyState, TextField } from './ui/Archive';
-import { Button } from './ui/Button';
+import { hasLegacyFilters, legacyBranchNames, legacyDirectoryOptions, legacyStatusNames, type LegacyDirectoryFilters, type LegacyDirectoryOptions } from '../archive/legacy-directory';
+import { ArchiveTable, EmptyState } from './ui/Archive';
 import { CollapsibleSection } from './ui/CollapsibleSection';
 import { PageMasthead } from './layout/PageMasthead';
+import { OfficialPortrait } from './OfficialPortrait';
+import { LegacyFilters } from './LegacyFilters';
+import { DirectoryPanel } from './DirectoryPanel';
 
 const decimalFormat = new Intl.NumberFormat('en-PH', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const decimalAmount = (value: number | null) => value === null ? null : decimalFormat.format(value);
@@ -26,8 +29,6 @@ function LegacySourceLinks({ reference }: { reference: string }) {
   return links.length ? <>{links.map((href, index) => <p key={`${index}:${href}`}><a className="inline-flex min-h-11 items-center break-all font-semibold text-ed-navy underline" href={href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
 }
 
-const agencyNames = new Map([['EXECUTIVE', 'Executive Branch'], ['LEGISLATIVE', 'Legislative Branch'], ['CONSTITUTIONAL_COMMISSION', 'Constitutional Commissions'], ['JUDICIARY', 'Judiciary']]);
-const statusNames = new Map([['active', 'Current officials'], ['inactive', 'Former officials']]);
 const positionRanks = new Map([['president', 0], ['vice president', 1], ['chairman', 0], ['chairperson', 0], ['ombudsman', 0], ['commissioner', 1]]);
 function comparePositions(a: LegacyProfile, b: LegacyProfile) {
   const position = (profile: LegacyProfile) => (profile.position ?? '').replace(/^former\s+/i, '').trim().toLowerCase();
@@ -36,42 +37,98 @@ function comparePositions(a: LegacyProfile, b: LegacyProfile) {
   return rank(first) - rank(second) || first.localeCompare(second, 'en-PH');
 }
 
-function LegacyRow({ profile }: { profile: LegacyProfile }) {
-  const latestYear = Math.max(...profile.saln_records.map(record => record.year));
-  const latest = profile.saln_records.filter(record => record.year === latestYear);
+type ExecutiveRole = 'president' | 'vice-president';
+
+function executiveRole(profile: LegacyProfile): ExecutiveRole | undefined {
+  if (profile.status !== 'active' || profile.agency !== 'EXECUTIVE') return;
+  const position = profile.position?.trim().toLowerCase();
+  if (position === 'president') return 'president';
+  if (position === 'vice president') return 'vice-president';
+}
+
+function LegacyCard({ profile, year, featured }: { profile: LegacyProfile; year: string; featured?: ExecutiveRole }) {
+  const reportingYear = year ? Number(year) : Math.max(...profile.saln_records.map(record => record.year));
+  const records = profile.saln_records.filter(record => record.year === reportingYear);
   const href = `/official/${encodeURIComponent(profile.id)}`;
-  return <article aria-label={profile.name} className="official-row">
-    <header><h3><Link to={href} prefetch="intent" className="hover:text-ed-navy">{profile.name}</Link></h3><p className="archive-muted mt-1 text-sm">{[profile.position, profile.agency].filter(Boolean).join(' · ')}</p></header>
-    {latest.length ? <div className="space-y-4">{latest.map((record, index) => <div key={index} className="official-row-entry"><p><span className="archive-flag">{record.year}{latest.length > 1 && ` · Entry ${index + 1}`}</span></p><LegacyTotals record={record} row /></div>)}</div> : <p>No SALN entries recorded.</p>}
-    <div className="official-row-meta"><span>{profile.saln_records.length} SALN {profile.saln_records.length === 1 ? 'entry' : 'entries'}</span><Link to={href} prefetch="intent" className="arrow-link">View all entries<span className="sr-only"> for {profile.name}</span><span aria-hidden="true" >→</span></Link></div>
+  const Heading = featured ? 'h2' : 'h4';
+  return <article aria-label={profile.name} className={featured ? `official-card official-card-${featured}` : 'official-card'}>
+    <div className="official-card-photo"><OfficialPortrait slug={profile.id} name={profile.name} /></div>
+    <div className="official-card-content">
+      <header className="official-card-heading">
+        <Heading><Link to={href} prefetch="intent">{profile.name}</Link></Heading>
+        <p className="official-card-office">{[profile.position, profile.agency].filter(Boolean).join(' · ')}</p>
+      </header>
+      {records.length ? records.map((record, index) => <div key={index} className="official-card-record">
+        <p className="official-card-period">{record.year}{records.length > 1 && ` · Entry ${index + 1}`}</p>
+        <LegacyTotals record={record} row />
+      </div>) : <div className="official-card-record"><p>No SALN entries recorded.</p></div>}
+      <div className="official-card-footer">
+        <span>{profile.saln_records.length} SALN {profile.saln_records.length === 1 ? 'entry' : 'entries'}{year && ' total'}</span>
+        <Link to={href} prefetch="intent" className="arrow-link">View entries<span className="sr-only"> for {profile.name}</span><span aria-hidden="true">→</span></Link>
+      </div>
+    </div>
   </article>;
 }
 
-export function LegacyDirectory({ data, query = '' }: { data: LegacyData; query?: string }) {
-  const count = data.profiles.reduce((total, profile) => total + profile.saln_records.length, 0);
-  const statuses = [...new Set([...statusNames.keys(), ...data.profiles.map(profile => profile.status ?? '')])];
-  const agencies = [...new Set([...agencyNames.keys(), ...data.profiles.map(profile => profile.agency ?? '')])];
+function featuredExecutives(profiles: LegacyProfile[]) {
+  const presidents = profiles.filter(profile => executiveRole(profile) === 'president');
+  const vicePresidents = profiles.filter(profile => executiveRole(profile) === 'vice-president');
+  if (presidents.length === 1 && vicePresidents.length === 1) {
+    return { president: presidents[0], vicePresident: vicePresidents[0] };
+  }
+}
+
+export function LegacyDirectory({ data, query = '', filters = { q: query, branch: '', status: '', year: '' }, options }: {
+  data: LegacyData;
+  query?: string;
+  filters?: LegacyDirectoryFilters;
+  options?: LegacyDirectoryOptions;
+}) {
+  const count = data.profiles.reduce((total, profile) => total + (filters.year
+    ? profile.saln_records.filter(record => String(record.year) === filters.year).length
+    : profile.saln_records.length), 0);
+  const filtered = hasLegacyFilters(filters);
+  const featured = filtered ? undefined : featuredExecutives(data.profiles);
+  const directoryProfiles = featured
+    ? data.profiles.filter(profile => profile !== featured.president && profile !== featured.vicePresident)
+    : data.profiles;
+  const statuses = [...new Set([...legacyStatusNames.keys(), ...directoryProfiles.map(profile => profile.status ?? '')])];
+  const agencies = [...new Set([...legacyBranchNames.keys(), ...directoryProfiles.map(profile => profile.agency ?? '')])];
+  const directoryOptions = options ?? legacyDirectoryOptions(data.profiles);
+  const newestYear = directoryOptions.year[0]?.label;
+  const oldestYear = directoryOptions.year.at(-1)?.label;
+  const yearRange = newestYear === oldestYear
+    ? newestYear && `Reporting year ${newestYear}`
+    : `Reporting years ${oldestYear}–${newestYear}`;
+
   return <>
-    <PageMasthead variant="hero" title="Explore declared assets and net worth" lede="Browse public officials and open their SALN entries and sources.">
-      <form key={query} method="get" action="/" className="flex max-w-2xl flex-wrap items-end gap-3" aria-label="Search SALNs">
-        <div className="w-full sm:min-w-0 sm:flex-1"><TextField id="legacy-query" name="q" label="Name, position or agency" type="search" placeholder="e.g. president, senator" maxLength={128} defaultValue={query} /></div>
-        <Button type="submit">Search</Button>{query && <Link to="/" className="inline-flex min-h-11 items-center">Clear search</Link>}
-      </form>
-    </PageMasthead>
-    <div className="archive-container space-y-6 py-8 md:py-10">
-    <p className="text-lg font-semibold" role="status">{data.profiles.length} {data.profiles.length === 1 ? 'profile' : 'profiles'} · {count} SALN {count === 1 ? 'entry' : 'entries'}{query && ' matching your search'}</p>
-    {data.profiles.length ? <div aria-label="Officials" className="space-y-8">{statuses.map(status => {
-      const profiles = data.profiles.filter(profile => (profile.status ?? '') === status);
-      if (!profiles.length) return null;
-      const title = statusNames.get(status) ?? (status ? `Recorded status: ${status}` : 'Status not recorded');
-      return <section key={status} aria-label={title} className="space-y-4"><h2>{title}</h2>{agencies.map(agency => {
-        const members = profiles.filter(profile => (profile.agency ?? '') === agency).sort((a, b) => comparePositions(a, b) || a.name.localeCompare(b.name, 'en-PH') || a.id.localeCompare(b.id));
-        if (!members.length) return null;
-        return <CollapsibleSection key={agency} title={agencyNames.get(agency) ?? (agency || 'Agency not recorded')} count={members.length} defaultExpanded={Boolean(query) || agency === 'EXECUTIVE' || agency === 'LEGISLATIVE'}>
-          <div>{members.map(profile => <LegacyRow key={profile.id} profile={profile} />)}</div>
-        </CollapsibleSection>;
-      })}</section>;
-    })}</div> : <EmptyState title="No matching profiles"><p>Try another name, position or agency.</p></EmptyState>}
+    <PageMasthead variant="hero" title="Explore declared assets and net worth" lede="Browse public officials and open their SALN entries and sources." context={{ left: 'Statements of Assets, Liabilities and Net Worth', right: yearRange }} />
+    <div className="archive-container space-y-6 py-5 md:py-7">
+      {featured && <section aria-label="Executive Branch">
+        <div className="official-featured">
+          <LegacyCard profile={featured.president} year="" featured="president" />
+          <LegacyCard profile={featured.vicePresident} year="" featured="vice-president" />
+        </div>
+      </section>}
+      <DirectoryPanel
+        title="Officials directory"
+        scope={<p><strong>Archive coverage.</strong> Coverage varies by official and reporting year. Figures reflect what officials declared in the available SALNs.</p>}
+        status={<>{data.profiles.length} {data.profiles.length === 1 ? 'profile' : 'profiles'} · {count} SALN {count === 1 ? 'entry' : 'entries'}{filtered && ' matching your search'}</>}
+        filters={<LegacyFilters filters={filters} options={directoryOptions} />}
+      >
+        {directoryProfiles.length ? <div aria-label="Officials" className="space-y-6">{statuses.map(status => {
+          const profiles = directoryProfiles.filter(profile => (profile.status ?? '') === status);
+          if (!profiles.length) return null;
+          const title = legacyStatusNames.get(status) ?? (status ? `Recorded status: ${status}` : 'Status not recorded');
+          return <section key={status} aria-label={title} className="space-y-2"><h3 className="official-status-heading">{title}</h3>{agencies.map(agency => {
+            const members = profiles.filter(profile => (profile.agency ?? '') === agency).sort((a, b) => comparePositions(a, b) || a.name.localeCompare(b.name, 'en-PH') || a.id.localeCompare(b.id));
+            if (!members.length) return null;
+            return <CollapsibleSection key={agency} title={legacyBranchNames.get(agency) ?? (agency || 'Agency not recorded')} count={members.length} className="official-group" defaultExpanded={filtered || agency === 'EXECUTIVE' || agency === 'LEGISLATIVE'}>
+              <div className="official-grid">{members.map(profile => <LegacyCard key={profile.id} profile={profile} year={filters.year} />)}</div>
+            </CollapsibleSection>;
+          })}</section>;
+        })}</div> : data.profiles.length === 0 && <EmptyState title="No matching profiles"><p>Try another search or clear a filter.</p></EmptyState>}
+      </DirectoryPanel>
     </div>
   </>;
 }
@@ -79,7 +136,7 @@ export function LegacyDirectory({ data, query = '' }: { data: LegacyData; query?
 export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
   const records = profile.saln_records.map((record, index) => ({ record, index })).sort((a, b) => b.record.year - a.record.year);
   return <>
-    <PageMasthead before={<Link to="/" className="inline-flex min-h-11 items-center text-ed-navy underline">All profiles</Link>} title={profile.name} lede={[profile.position, profile.agency].filter(Boolean).join(' · ')}>
+    <PageMasthead before={<Link to="/" className="inline-flex min-h-11 items-center text-ed-navy underline">All profiles</Link>} title={profile.name} lede={[profile.position, profile.agency].filter(Boolean).join(' · ')} aside={<OfficialPortrait slug={profile.id} name={profile.name} withCredit />}>
       <p className="archive-muted max-w-2xl">Explore declared totals and the sources for each SALN.</p>
       <dl className="page-masthead-facts">{[['SALN entries', String(records.length)], ['Recorded status', profile.status], ['Term start', profile.term_start], ['Term end', profile.term_end]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>)}</dl>
     </PageMasthead>

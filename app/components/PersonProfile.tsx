@@ -4,6 +4,7 @@ import { ArchiveTable, EmptyState } from './ui/Archive';
 import { FinancialSummary, SummarySourceLinks } from './FinancialSummary';
 import { formatAmount, latestSummaryCandidates } from '../archive/financial';
 import { PageMasthead } from './layout/PageMasthead';
+import { OfficialPortrait } from './OfficialPortrait';
 
 const assumptionLabels: Record<Tenure['assumptionMethod'], string> = {
   election: 'Election',
@@ -109,7 +110,7 @@ export function PersonProfile({ record }: { record: PersonRecord }) {
 
   return (
     <>
-      <PageMasthead title={person.canonicalName} lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')} />
+      <PageMasthead title={person.canonicalName} lede={[...new Set(includedTenures.map(({ office }) => office.name))].join(' · ')} aside={<OfficialPortrait slug={person.slug} name={person.canonicalName} withCredit />} />
       <article className="archive-container space-y-8 py-8 md:py-10">
       <div className="space-y-3">
         {person.eligibility === 'eligible' && <section aria-labelledby={`${id}-latest-totals`} className="archive-card space-y-4">
