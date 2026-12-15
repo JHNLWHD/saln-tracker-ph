@@ -1,3 +1,4 @@
+import summaries from '../archive/saln-summaries.json';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
@@ -162,7 +163,16 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
       label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
     }));
-    return { record, index, entryId, links, previews };
+    const copies = summaries.filter(summary => summary.year === record.year &&
+      links.some(link => summary.source === link || summary.aliases.includes(link)));
+    for (const summary of copies) {
+      previews.push({
+        entryId, src: summary.path, year: String(summary.year),
+        title: `${summary.year} ${summary.chamber} SALN summary`,
+        label: `Preview ${summary.chamber} summary`,
+      });
+    }
+    return { record, index, entryId, links, previews, copies };
   }).sort((a, b) => b.record.year - a.record.year);
   const years = new Map<number, { year: string; href: string; count: number; preview?: PreviewSource }>();
   for (const { record, entryId, previews } of records) {
@@ -178,7 +188,7 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
     <div className="archive-container space-y-5 py-5 md:py-7">
       <ProfileTimeline key={profile.id} items={[...years.values()]}>
         {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
-        {records.map(({ record, index, entryId, links, previews }) => (
+        {records.map(({ record, index, entryId, links, previews, copies }) => (
           <section id={entryId} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
             <header className="profile-filing-header space-y-2">
               <h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
@@ -189,6 +199,7 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
               {record.source_url ? <div className="space-y-1">
                 <div className="profile-document-actions">
                   {previews.map(source => <Fragment key={source.src}>{previewButton(source)}</Fragment>)}
+                  {copies.map(copy => <a key={copy.path} className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline" href={copy.path}>Open {copy.chamber} summary (PDF)</a>)}
                   <LegacySourceLinks links={links} />
                 </div>
                 <p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p>

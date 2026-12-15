@@ -1,0 +1,77 @@
+[
+  {
+    "chamber": "House",
+    "year": 2012,
+    "path": "/saln-summaries/house-2012.pdf",
+    "source": "https://images.gmanews.tv/downloads/SALN.cy2012.networth.05232013.pdf",
+    "aliases": [
+      "https://images.gmanews.tv/downloads/SALN.cy2012.networth.05232013.pdf#page=2"
+    ],
+    "sha256": "9c816ced0729f3f6d23c9c6f57c759ae7dc0c5f0e5af61dded6ad4a8308a72aa"
+  },
+  {
+    "chamber": "House",
+    "year": 2015,
+    "path": "/saln-summaries/house-2015.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.asof.20151231.pdf",
+    "aliases": [],
+    "sha256": "41fa3e60009c3ca6e576b24da1c48cf4879e9a090423cfcbc254949f021fb744"
+  },
+  {
+    "chamber": "House",
+    "year": 2016,
+    "path": "/saln-summaries/house-2016.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.alpha.31Dec2016.pdf",
+    "aliases": [],
+    "sha256": "ab447306c29a25175ceb90bed435993df3c3741a59adb40c1e40263573081e1d"
+  },
+  {
+    "chamber": "House",
+    "year": 2017,
+    "path": "/saln-summaries/house-2017.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2017.12312017.amended.pdf",
+    "aliases": [],
+    "sha256": "1a56079dbff69d5c8d66105b08b26f88593ad10f681999ece7dac03b7401e30a"
+  },
+  {
+    "chamber": "House",
+    "year": 2018,
+    "path": "/saln-summaries/house-2018.pdf",
+    "source": "https://docs.congress.hrep.online/download/docs/saln.cy2018.alpha.pdf",
+    "aliases": [],
+    "sha256": "7a668635c8c68835fcd63ca263f8b0e4fdc031eba2ffef22b3b807b82cc277d9"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2018,
+    "path": "/saln-summaries/senate-2018.pdf",
+    "source": "https://web.archive.org/web/20250922012548/https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf",
+    "aliases": [
+      "https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf",
+      "https://web.archive.org/web/2024/https://legacy.senate.gov.ph/Summary%202018%20SALN.pdf"
+    ],
+    "sha256": "b02a3fab9e11f2f25dacb01536fa0f5cdc2d4057131bd2500676def901f27c46"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2019,
+    "path": "/saln-summaries/senate-2019.pdf",
+    "source": "https://web.archive.org/web/20250922012614/https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf",
+    "aliases": [
+      "https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf",
+      "https://web.archive.org/web/2024/https://legacy.senate.gov.ph/2019%20SALN%20table%20summary%20Senate%20website.pdf"
+    ],
+    "sha256": "a8fcd4f7b90a200521110964f84597980f2be1098cd5bfb8d52c6b5f7e6618ca"
+  },
+  {
+    "chamber": "Senate",
+    "year": 2020,
+    "path": "/saln-summaries/senate-2020.pdf",
+    "source": "https://web.archive.org/web/20241112112908/http://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf",
+    "aliases": [
+      "http://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf",
+      "https://web.senate.gov.ph/2020%20SALN%20table%20summary.pdf"
+    ],
+    "sha256": "ed1d91b90fbb18527cd9c32790043238addea0eb0b49fc9c8cd3e461e710e3b9"
+  }
+]
