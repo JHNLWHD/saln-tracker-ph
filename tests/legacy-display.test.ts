@@ -8,6 +8,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { LegacyDirectory, LegacyPersonProfile } from '../app/components/LegacyRecords';
+import { filterLegacyProfiles } from '../app/archive/legacy-directory';
 import { officialPortraits } from '../app/design/official-portraits';
 import { connectArchive } from '../app/db/client.server';
 import { migrateArchive } from '../scripts/migrate';
@@ -206,6 +207,54 @@ test('directory cards show local portraits and profiles credit their sources', a
 
   const assets = new Set(Object.values(officialPortraits).flatMap(portrait => portrait ? [portrait.src] : []));
   await Promise.all([...assets].map(src => access(new URL(`../public${src}`, import.meta.url))));
+});
+
+test('Grace Poe shows her portrait and, once recorded as a former senator, groups and filters as a former official', async () => {
+  const entry = { year: 2015, total_assets: 125658991.97, total_liabilities: 36540231.95, net_worth: 89118760.02, date_filed: null, status: 'submitted', source_url: 'https://pcij.org/2016/05/04/poes-2015-saln-p89-m-net-worthbrp125-m-assets-p36-m-liabilities/', source_description: 'Senator · Original PCIJ article', assets: [], liabilities: [] };
+  const poe = (recorded: Partial<LegacyProfile>): LegacyProfile => ({ id: 'grace-poe', slug: 'grace-poe', name: 'Grace Poe', position: 'Senator', agency: 'LEGISLATIVE', status: null, term_start: null, term_end: null, saln_records: [entry], ...recorded });
+  const former = poe({ position: 'Former Senator', status: 'inactive', term_start: '2013-06-30', term_end: '2025-06-30' });
+  const sitting = baseline.profiles.find(person => person.id === 'alan-peter-cayetano')!;
+  const render = (content: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, content));
+  const section = (html: string, title: string) => html.match(new RegExp(`<section[^>]*aria-label="${title}"[^>]*>[\\s\\S]*?(?=<section[^>]*aria-label="|$)`))?.[0] ?? '';
+  const names = (html: string) => [...html.matchAll(/<article[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);
+
+  // Stored like the hosted capture: only a typed public profile, read back through the application.
+  const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-poe-'));
+  const url = `file:${join(directory, 'archive.db')}`, { client } = connectArchive({ url });
+  const previous = { ARCHIVE_ADAPTER: process.env.ARCHIVE_ADAPTER, TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL, TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN };
+  try {
+    await client.executeMultiple(legacyCopySchema.join(';'));
+    const documents = [former, sitting].map(({ id, ...fields }) => ({ id, path: `officials/${id}`, data: typedFirestoreValue(fields) }));
+    await client.execute({ sql: 'INSERT INTO legacy_firestore_captures VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['b'.repeat(64), 'saln-tracker-ph', 'public_reader', '2026-12-15T00:00:01.000Z', documents.length, '{}', JSON.stringify(documents)] });
+    Object.assign(process.env, { ARCHIVE_ADAPTER: 'turso', TURSO_DATABASE_URL: url }); delete process.env.TURSO_AUTH_TOKEN;
+    const { readLegacyRecords } = await import('../app/db/legacy.server');
+    const stored = (await readLegacyRecords())!.profiles.find(person => person.id === 'grace-poe')!;
+    assert.deepEqual(stored, former, 'The stored record is read back exactly');
+  } finally {
+    client.close();
+    for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    await rm(directory, { recursive: true, force: true });
+  }
+
+  const data = { capturedAt: '2026-12-15T00:00:01.000Z', profiles: [former, sitting] };
+  const html = render(createElement(LegacyDirectory, { data }));
+  assert.deepEqual(names(section(html, 'Former officials')), ['Grace Poe']);
+  assert.deepEqual(names(section(html, 'Current officials')), ['Alan Peter Cayetano']);
+  assert.doesNotMatch(html, /Status not recorded/);
+  assert.match(html, /<article[^>]*aria-label="Grace Poe"[^>]*>[\s\S]*?<img[^>]*src="\/officials\/grace-poe\.webp"/);
+  assert.deepEqual(filterLegacyProfiles(data.profiles, { q: '', branch: '', status: 'inactive', year: '' }).map(person => person.id), ['grace-poe']);
+  assert.deepEqual(filterLegacyProfiles(data.profiles, { q: '', branch: '', status: 'active', year: '' }).map(person => person.id), ['alan-peter-cayetano']);
+
+  const page = render(createElement(LegacyPersonProfile, { profile: former }));
+  assert.match(page, /Former Senator/);
+  assert.match(page, /alt="Portrait of Grace Poe"/);
+  assert.match(page, /<figcaption><a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Senator_Grace_Poe[^"]+">Photo<\/a> by Commission on Appointments of the Philippines/);
+  for (const value of ['inactive', '2013-06-30', '2025-06-30', '89,118,760.02']) assert.ok(page.includes(value), value);
+
+  // Missing stays missing: the portrait does not invent a status.
+  const unrecorded = render(createElement(LegacyDirectory, { data: { ...data, profiles: [poe({})] } }));
+  assert.deepEqual(names(section(unrecorded, 'Status not recorded')), ['Grace Poe']);
+  assert.match(render(createElement(LegacyPersonProfile, { profile: poe({}) })), /alt="Portrait of Grace Poe"/);
 });
 
 test('legacy profile timeline keeps same-year entries distinct and previews archive PDFs only', () => {

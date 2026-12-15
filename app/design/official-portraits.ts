@@ -121,6 +121,12 @@ const portraits = {
     author: "Commission on Elections",
     ...governmentWork,
   },
+  "grace-poe": {
+    src: "/officials/grace-poe.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Senator_Grace_Poe_(Comission_on_Appointments_portrait).png",
+    author: "Commission on Appointments of the Philippines",
+    ...governmentWork,
+  },
   "imee-marcos": {
     src: "/officials/imee-marcos.webp",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Imee_R._Marcos,_Senate_portrait_2025.png",
