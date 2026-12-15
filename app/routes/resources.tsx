@@ -1,3 +1,5 @@
+import filings from '../archive/redacted-filings.json';
+import { RedactedFiling } from '../components/RedactedFiling';
 import summaries from '../archive/saln-summaries.json';
 import { Link } from 'react-router';
 import { Header } from '../components/layout/Header';
@@ -17,6 +19,16 @@ export default function Resources() {
       <li className="py-5 space-y-2"><h2 className="text-xl"><a className="text-ed-navy underline" href="https://www.ombudsman.gov.ph/request-for-copy-of-salns/">Office of the Ombudsman: request a SALN copy</a></h2><p>Check the Office's website for current guidance on requesting SALN copies.</p></li>
       <li className="py-5 space-y-2"><h2 className="text-xl"><Link className="text-ed-navy underline" to="/about">How to read the data</Link></h2><p>Learn about declared totals, reporting periods and the sources behind each entry.</p></li>
     </ul>
+    <section className="space-y-2" aria-labelledby="redacted-filings">
+      <h2 className="text-xl" id="redacted-filings">Individual SALNs with personal details removed</h2>
+      <p>Black boxes hide details such as home addresses, children’s names and birth dates, signatures and identification numbers. Source links open the publisher’s article or the original scan and may show personal information.</p>
+      <ul className="divide-y divide-ed-rule">
+        {filings.map(filing => <li key={filing.path} className="space-y-2 py-4">
+          <h3 className="font-semibold">{filing.name} · {filing.year}</h3>
+          <RedactedFiling filing={filing} />
+        </li>)}
+      </ul>
+    </section>
     <section className="space-y-2" aria-labelledby="saln-summaries">
       <h2 className="text-xl" id="saln-summaries">Senate and House SALN summaries</h2>
       <p>These tables show declared totals for multiple officials. Each PDF is a copy of the linked source.</p>

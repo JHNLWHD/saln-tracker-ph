@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Benigno Aquino III",
+    "profileId": "benigno-simeon-noynoy-cojuangco-aquino-iii",
+    "year": 2009,
+    "path": "/saln/redacted/benigno-simeon-noynoy-cojuangco-aquino-iii-2009.pdf",
+    "source": "https://drive.google.com/file/d/1BeXmL75RqhPSYZiCp3kgBBhSnfrPDfg3/view",
+    "sourceLabel": "Source scan on Google Drive (uploader unknown)",
+    "retrieved": "2026-12-15",
+    "originalSha256": "e7b6799ba23d06927cda967ccbfb7781c8f5d1e8cba8bb36e5f0d84a6815907a",
+    "sha256": "0889fe0a4c753a6c4c56d4592c4d7c268ce23c06ba0b5b0f6501c11897d76903"
+  },
+  {
+    "name": "Francis Escudero",
+    "profileId": "francis-escudero",
+    "year": 2015,
+    "path": "/saln/redacted/francis-escudero-2015.pdf",
+    "source": "https://pcij.org/2016/05/05/robredo-escudero-trillanesbrwhat-their-2015-saln-show/",
+    "sourceLabel": "Original PCIJ article",
+    "retrieved": "2026-12-15",
+    "originalSha256": "416a94b07b25a397256f225ae166415a86085176efc525c662c4c37a7f4b3335",
+    "sha256": "b35e5b8dc1f848b8172a49bd93ed80a068577eb8e6f9eada258a5a39fc5a1a46"
+  },
+  {
+    "name": "Grace Poe",
+    "profileId": "grace-poe",
+    "year": 2015,
+    "path": "/saln/redacted/grace-poe-2015.pdf",
+    "source": "https://pcij.org/2016/05/04/poes-2015-saln-p89-m-net-worthbrp125-m-assets-p36-m-liabilities/",
+    "sourceLabel": "Original PCIJ article",
+    "retrieved": "2026-12-15",
+    "originalSha256": "d7db878f1dc47b19b0484feb0f3eaabb3885f4d4ed8fa2e1f828bba2ba2ed8e1",
+    "sha256": "09f52349b6fb894bfc6a70153d8eda7f27fce12e9a524568992299fcdac24d17"
+  },
+  {
+    "name": "Leni Robredo",
+    "profileId": "maria-leonor-leni-gerona-robredo",
+    "year": 2015,
+    "path": "/saln/redacted/maria-leonor-leni-gerona-robredo-2015.pdf",
+    "source": "https://pcij.org/2016/05/05/robredo-escudero-trillanesbrwhat-their-2015-saln-show/",
+    "sourceLabel": "Original PCIJ article",
+    "retrieved": "2026-12-15",
+    "originalSha256": "bd4744de3bd8bec14751279faf4a954a06a043dea96ea93bf6838e1d5ad032f9",
+    "sha256": "1d2664c624ca0e74dcd633b8526dfd721376f1cf5e2400ca1e006505159f731d"
+  },
+  {
+    "name": "Antonio Trillanes IV",
+    "profileId": "antonio-trillanes-iv",
+    "year": 2015,
+    "path": "/saln/redacted/antonio-trillanes-iv-2015.pdf",
+    "source": "https://pcij.org/2016/05/05/robredo-escudero-trillanesbrwhat-their-2015-saln-show/",
+    "sourceLabel": "Original PCIJ article",
+    "retrieved": "2026-12-15",
+    "originalSha256": "0ccf1ecd33b3fd69ba91aa3bc73f23cce20b6189e59a84185fa0c0301dd6e8d9",
+    "sha256": "a56c311d4899a3f950836233f62f791c40eb4974e9d5614f7845e82e48231044",
+    "note": "The filing shows ₱5,984,089.77 in net worth. The profile lists ₱5,984,089.23."
+  }
+]
