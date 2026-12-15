@@ -11,8 +11,7 @@ import { PageMasthead } from './layout/PageMasthead';
 import { OfficialPortrait } from './OfficialPortrait';
 import { LegacyFilters } from './LegacyFilters';
 import { DirectoryPanel } from './DirectoryPanel';
-import { FilingPreview } from './FilingPreview';
-import { ProfileTimeline } from './ProfileTimeline';
+import { FilingPreview, ProfileTimeline, type PreviewSource } from './ProfileTimeline';
 
 const decimalFormat = new Intl.NumberFormat('en-PH', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const decimalAmount = (value: number | null) => value === null ? null : decimalFormat.format(value);
@@ -150,42 +149,46 @@ export function LegacyDirectory({ data, query = '', filters = { q: query, branch
 }
 
 export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
-  const records = profile.saln_records.map((record, index) => ({ record, index })).sort((a, b) => b.record.year - a.record.year);
-  const years = new Map<number, { year: string; href: string; count: number }>();
-  for (const { record, index } of records) {
-    const item = years.get(record.year);
-    if (item) item.count += 1;
-    else years.set(record.year, { year: String(record.year), href: `#legacy-entry-${index + 1}`, count: 1 });
+  const records = profile.saln_records.map((record, index) => {
+    const entryId = `legacy-entry-${index + 1}`;
+    const links = record.source_url ? legacySourceHrefs(record.source_url) : [];
+    const pdfs = new Map<string, number>();
+    links.forEach((href, sourceIndex) => {
+      const src = legacyPdfPath(href);
+      if (src && !pdfs.has(src)) pdfs.set(src, sourceIndex);
+    });
+    const previews = [...pdfs].map(([src, sourceIndex]) => ({
+      entryId, src, year: String(record.year),
+      title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
+      label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
+    }));
+    return { record, index, entryId, links, previews };
+  }).sort((a, b) => b.record.year - a.record.year);
+  const years = new Map<number, { year: string; href: string; count: number; preview?: PreviewSource }>();
+  for (const { record, entryId, previews } of records) {
+    const item = years.get(record.year) ?? { year: String(record.year), href: `#${entryId}`, count: 0 };
+    item.count += 1;
+    item.preview ??= previews[0];
+    years.set(record.year, item);
   }
   return <>
     <PageMasthead variant="hero" before={<Link to="/" className="inline-flex min-h-11 items-center underline">All profiles</Link>} title={profile.name} lede={[profile.position, profile.agency].filter(Boolean).join(' · ')} aside={<OfficialPortrait slug={profile.id} name={profile.name} withCredit />}>
       <dl className="page-masthead-facts">{[['SALN entries', String(records.length)], ['Recorded status', profile.status], ['Term start', profile.term_start], ['Term end', profile.term_end]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>)}</dl>
     </PageMasthead>
     <div className="archive-container space-y-5 py-5 md:py-7">
-      <ProfileTimeline items={[...years.values()]} />
-      {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
-      <div className="profile-filings">
-        {records.map(({ record, index }) => {
-          const links = record.source_url ? legacySourceHrefs(record.source_url) : [];
-          const pdfs = new Map<string, number>();
-          links.forEach((href, sourceIndex) => {
-            const src = legacyPdfPath(href);
-            if (src && !pdfs.has(src)) pdfs.set(src, sourceIndex);
-          });
-          return <section id={`legacy-entry-${index + 1}`} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
+      <ProfileTimeline key={profile.id} items={[...years.values()]}>
+        {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
+        {records.map(({ record, index, entryId, links, previews }) => (
+          <section id={entryId} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
             <header className="profile-filing-header space-y-2">
               <h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
               <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
             </header>
-            <FilingPreview>{previewButton => <>
+            <FilingPreview entryId={entryId}>{previewButton => <>
               <LegacyTotals record={record} />
               {record.source_url ? <div className="space-y-1">
                 <div className="profile-document-actions">
-                  {[...pdfs].map(([src, sourceIndex]) => <Fragment key={src}>{previewButton({
-                    src,
-                    title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
-                    label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
-                  })}</Fragment>)}
+                  {previews.map(source => <Fragment key={source.src}>{previewButton(source)}</Fragment>)}
                   <LegacySourceLinks links={links} />
                 </div>
                 <p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p>
@@ -199,9 +202,9 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
                 </div>
               </details>
             </>}</FilingPreview>
-          </section>;
-        })}
-      </div>
+          </section>
+        ))}
+      </ProfileTimeline>
     </div>
   </>;
 }

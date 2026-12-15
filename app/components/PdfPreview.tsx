@@ -32,7 +32,7 @@ function PdfDocument({ src, title }: { src: string; title: string }) {
       if (!active) return;
 
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-      task = pdfjs.getDocument({ url: url.href, isEvalSupported: false, enableXfa: false });
+      task = pdfjs.getDocument({ url: url.href, isEvalSupported: false, enableXfa: false, disableStream: true, disableAutoFetch: true });
       const document = await task.promise;
       if (active) setPdf(document);
     }
@@ -91,7 +91,7 @@ function PdfDocument({ src, title }: { src: string; title: string }) {
           <button type="button" className="archive-button archive-button-ghost px-3" disabled={page === pdf.numPages} onClick={() => changePage(page + 1)}>Next</button>
         </div>
       )}
-      <div className="pdf-preview-page max-h-[34rem] min-h-24 overflow-auto bg-ed-paper-2 p-2 text-sm">
+      <div key={page} className="pdf-preview-page" tabIndex={0}>
         {(loadFailed || current?.failed) ? (
           <p role="alert" className="p-3">The PDF preview is unavailable. Use the source link to open the file.</p>
         ) : !current && (
