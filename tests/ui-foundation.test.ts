@@ -78,6 +78,7 @@ test('navigation has one set of links, an active page, and a reachable skip targ
   assert.match(html, /aria-current="page"[^>]*href="\/about"/);
   assert.equal((html.match(/href="\/about"/g) || []).length, 1);
   assert.match(html, /href="\/"[^>]*>Home<\/a>/);
+  assert.match(html, /href="\/source-tip"[^>]*>Submit a source<\/a>/);
   for (const part of [html, render(h(StaticRouter, { location: '/', children: h(Footer) }))]) assert.doesNotMatch(part, /href="\/design"/);
   assert.doesNotMatch(html, /href="\/people"/, 'Main navigation must not offer a duplicate browsing page');
   assert.doesNotMatch(html, /#OpenSALN|#PublicSALNNow/);

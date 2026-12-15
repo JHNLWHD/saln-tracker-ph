@@ -23,6 +23,7 @@ export function Header() {
                 <span>Statements of Assets, Liabilities and Net Worth</span>
               </span>
             </Link>
+            <Link to="/source-tip" className="site-header-source archive-button archive-button-solid">Submit a source</Link>
           </div>
           <nav aria-label="Main navigation" className="site-nav">
             <div className="site-nav-main">

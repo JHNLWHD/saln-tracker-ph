@@ -208,6 +208,27 @@ test('directory cards show local portraits and profiles credit their sources', a
   await Promise.all([...assets].map(src => access(new URL(`../public${src}`, import.meta.url))));
 });
 
+test('legacy profile timeline keeps same-year entries distinct and previews archive PDFs only', () => {
+  const { saln_records: [sample], ...person } = baseline.profiles[0];
+  const profile: LegacyProfile = { ...person, saln_records: [
+    { ...sample, year: 2023, source_url: 'https://saln.bettergov.ph.example/saln/report.pdf' },
+    { ...sample, year: 2024, source_url: 'https://saln.bettergov.ph/saln/aimee-ferolino/2024-aimee-ampoloquio.pdf' },
+    { ...sample, year: 2024, source_url: '/saln/aimee-ferolino/2023-aimee-ampoloquio.pdf' },
+  ] };
+  const html = renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile })));
+  const timeline = html.match(/<nav\b[^>]*aria-label="Reporting timeline"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(timeline);
+  assert.deepEqual([...timeline.matchAll(/href="(#[^"]+)"[^>]*><span>(\d+)<\/span>/g)].map(([, href, year]) => [href, year]), [
+    ['#legacy-entry-2', '2024'], ['#legacy-entry-1', '2023'],
+  ]);
+  assert.match(timeline, /2 entries/);
+  const filings = [...html.matchAll(/<section\b[^>]*id="(legacy-entry-\d+)"[^>]*>([\s\S]*?)<\/section>/g)];
+  assert.deepEqual(filings.map(([, id]) => id), ['legacy-entry-2', 'legacy-entry-3', 'legacy-entry-1']);
+  for (const [, , filing] of filings.slice(0, 2)) assert.match(filing, /aria-expanded="false"[^>]*>Preview PDF<\/button>/);
+  assert.doesNotMatch(filings[2][2], /Preview PDF/);
+  assert.match(filings[2][2], /href="https:\/\/saln\.bettergov\.ph\.example\/saln\/report\.pdf"/);
+});
+
 test('Home combines URL-backed filters and displays the selected reporting year', async () => {
   const prior = { ARCHIVE_ENVIRONMENT: process.env.ARCHIVE_ENVIRONMENT, ARCHIVE_ADAPTER: process.env.ARCHIVE_ADAPTER };
   Object.assign(process.env, { ARCHIVE_ENVIRONMENT: 'preview', ARCHIVE_ADAPTER: 'local' });

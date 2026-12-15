@@ -1,5 +1,7 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 import type { LegacyData, LegacyProfile, LegacyRecord } from '../db/legacy.server';
+import { salnExplorerHeading } from '../page-meta';
 import { FinancialTotals } from './FinancialTotals';
 import { formatAmount } from '../archive/financial';
 import { hasLegacyFilters, legacyBranchNames, legacyDirectoryOptions, legacyStatusNames, type LegacyDirectoryFilters, type LegacyDirectoryOptions } from '../archive/legacy-directory';
@@ -9,6 +11,8 @@ import { PageMasthead } from './layout/PageMasthead';
 import { OfficialPortrait } from './OfficialPortrait';
 import { LegacyFilters } from './LegacyFilters';
 import { DirectoryPanel } from './DirectoryPanel';
+import { FilingPreview } from './FilingPreview';
+import { ProfileTimeline } from './ProfileTimeline';
 
 const decimalFormat = new Intl.NumberFormat('en-PH', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const decimalAmount = (value: number | null) => value === null ? null : decimalFormat.format(value);
@@ -23,10 +27,20 @@ function sourceHref(value: string) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? value : undefined; }
   catch { return undefined; }
 }
-function LegacySourceLinks({ reference }: { reference: string }) {
+function legacySourceHrefs(reference: string) {
   // Keep nested query/fragment URLs and schemes after =, : or / inside their URL.
-  const links = reference.split(/\s+(?=https?:\/\/[^\s/?#]+)|(?<![=:/]|[?#]\S*)(?=https?:\/\/[^\s/?#]+)/i).map(sourceHref).filter(href => href !== undefined);
-  return links.length ? <>{links.map((href, index) => <p key={`${index}:${href}`}><a className="inline-flex min-h-11 items-center break-all font-semibold text-ed-navy underline" href={href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a></p>)}</> : <p>Source reference</p>;
+  return reference.split(/\s+(?=https?:\/\/[^\s/?#]+)|(?<![=:/]|[?#]\S*)(?=https?:\/\/[^\s/?#]+)/i).map(sourceHref).filter(href => href !== undefined);
+}
+
+function legacyPdfPath(href: string) {
+  const origin = 'https://saln.bettergov.ph';
+  const url = new URL(href, origin);
+  // The canonical archive preserves these paths in production and local previews.
+  if (url.origin === origin && /^\/saln\/.+\.pdf$/i.test(url.pathname)) return url.pathname;
+}
+
+function LegacySourceLinks({ links }: { links: string[] }) {
+  return links.length ? <>{links.map((href, index) => <a key={`${index}:${href}`} className="inline-flex min-h-11 items-center font-semibold text-ed-navy underline" href={href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{links.length === 1 ? 'View source' : `View source ${index + 1}`}</a>)}</> : <p>Source reference</p>;
 }
 
 const positionRanks = new Map([['president', 0], ['vice president', 1], ['chairman', 0], ['chairperson', 0], ['ombudsman', 0], ['commissioner', 1]]);
@@ -52,7 +66,9 @@ function LegacyCard({ profile, year, featured }: { profile: LegacyProfile; year:
   const href = `/official/${encodeURIComponent(profile.id)}`;
   const Heading = featured ? 'h2' : 'h4';
   return <article aria-label={profile.name} className={featured ? `official-card official-card-${featured}` : 'official-card'}>
-    <div className="official-card-photo"><OfficialPortrait slug={profile.id} name={profile.name} /></div>
+    <Link to={href} prefetch="intent" className="official-card-photo" aria-label={`View SALN profile for ${profile.name}`}>
+      <OfficialPortrait slug={profile.id} name={profile.name} />
+    </Link>
     <div className="official-card-content">
       <header className="official-card-heading">
         <Heading><Link to={href} prefetch="intent">{profile.name}</Link></Heading>
@@ -102,7 +118,7 @@ export function LegacyDirectory({ data, query = '', filters = { q: query, branch
     : `Reporting years ${oldestYear}–${newestYear}`;
 
   return <>
-    <PageMasthead variant="hero" title="Explore declared assets and net worth" lede="Browse public officials and open their SALN entries and sources." context={{ left: 'Statements of Assets, Liabilities and Net Worth', right: yearRange }} />
+    <PageMasthead variant="hero" title={salnExplorerHeading} lede="Browse public officials and open their SALN entries and sources." context={{ left: 'Statements of Assets, Liabilities and Net Worth', right: yearRange }} />
     <div className="archive-container space-y-6 py-5 md:py-7">
       {featured && <section aria-label="Executive Branch">
         <div className="official-featured">
@@ -135,27 +151,57 @@ export function LegacyDirectory({ data, query = '', filters = { q: query, branch
 
 export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
   const records = profile.saln_records.map((record, index) => ({ record, index })).sort((a, b) => b.record.year - a.record.year);
+  const years = new Map<number, { year: string; href: string; count: number }>();
+  for (const { record, index } of records) {
+    const item = years.get(record.year);
+    if (item) item.count += 1;
+    else years.set(record.year, { year: String(record.year), href: `#legacy-entry-${index + 1}`, count: 1 });
+  }
   return <>
-    <PageMasthead before={<Link to="/" className="inline-flex min-h-11 items-center text-ed-navy underline">All profiles</Link>} title={profile.name} lede={[profile.position, profile.agency].filter(Boolean).join(' · ')} aside={<OfficialPortrait slug={profile.id} name={profile.name} withCredit />}>
-      <p className="archive-muted max-w-2xl">Explore declared totals and the sources for each SALN.</p>
+    <PageMasthead variant="hero" before={<Link to="/" className="inline-flex min-h-11 items-center underline">All profiles</Link>} title={profile.name} lede={[profile.position, profile.agency].filter(Boolean).join(' · ')} aside={<OfficialPortrait slug={profile.id} name={profile.name} withCredit />}>
       <dl className="page-masthead-facts">{[['SALN entries', String(records.length)], ['Recorded status', profile.status], ['Term start', profile.term_start], ['Term end', profile.term_end]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>)}</dl>
     </PageMasthead>
-    <div className="archive-container pb-6 md:pb-10 [&>section:first-child]:border-t-0">
-    {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
-    {records.map(({ record, index }) => <section id={`legacy-entry-${index + 1}`} key={index} aria-labelledby={`legacy-year-${index}`} className="entry-row">
-      <header className="space-y-2"><h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
-        <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p></header>
-      <div className="min-w-0 space-y-5">
-      <LegacyTotals record={record} />
-      {record.source_url ? <div className="space-y-1"><LegacySourceLinks reference={record.source_url} /><p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p><p className="break-all text-xs">{record.source_url}</p></div> : <p className="archive-muted">No source link recorded.</p>}
-      <details><summary className="cursor-pointer py-2 font-semibold text-ed-navy underline">Recorded items · {record.assets.length} {record.assets.length === 1 ? 'asset' : 'assets'} · {record.liabilities.length} {record.liabilities.length === 1 ? 'liability' : 'liabilities'}</summary>
-        <div className="mt-3 space-y-5">
-          {record.assets.length ? <ArchiveTable caption="Assets"><thead><tr><th scope="col">Description</th><th scope="col">Value</th><th scope="col">Source note</th></tr></thead><tbody>{record.assets.map((item, index) => <tr key={index}><td>{item.description || 'Not recorded'}</td><td className="archive-figure">{amount(item.value)}</td><td>{item.source || 'Not recorded'}</td></tr>)}</tbody></ArchiveTable> : <p>No asset items recorded.</p>}
-          {record.liabilities.length ? <ArchiveTable caption="Liabilities"><thead><tr><th scope="col">Creditor</th><th scope="col">Nature</th><th scope="col">Balance</th></tr></thead><tbody>{record.liabilities.map((item, index) => <tr key={index}><td>{item.creditor || 'Not recorded'}</td><td>{item.nature || 'Not recorded'}</td><td className="archive-figure">{amount(item.balance)}</td></tr>)}</tbody></ArchiveTable> : <p>No liability items recorded.</p>}
-        </div>
-      </details>
+    <div className="archive-container space-y-5 py-5 md:py-7">
+      <ProfileTimeline items={[...years.values()]} />
+      {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
+      <div className="profile-filings">
+        {records.map(({ record, index }) => {
+          const links = record.source_url ? legacySourceHrefs(record.source_url) : [];
+          const pdfs = new Map<string, number>();
+          links.forEach((href, sourceIndex) => {
+            const src = legacyPdfPath(href);
+            if (src && !pdfs.has(src)) pdfs.set(src, sourceIndex);
+          });
+          return <section id={`legacy-entry-${index + 1}`} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
+            <header className="profile-filing-header space-y-2">
+              <h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
+              <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
+            </header>
+            <FilingPreview>{previewButton => <>
+              <LegacyTotals record={record} />
+              {record.source_url ? <div className="space-y-1">
+                <div className="profile-document-actions">
+                  {[...pdfs].map(([src, sourceIndex]) => <Fragment key={src}>{previewButton({
+                    src,
+                    title: `${record.year} SALN entry for ${profile.name}${links.length > 1 ? ` · source ${sourceIndex + 1}` : ''}`,
+                    label: pdfs.size > 1 ? `Preview PDF ${sourceIndex + 1}` : undefined,
+                  })}</Fragment>)}
+                  <LegacySourceLinks links={links} />
+                </div>
+                <p className="archive-muted text-sm">{record.source_description || 'No source description recorded'}</p>
+                <p className="break-all text-xs">{record.source_url}</p>
+              </div> : <p className="archive-muted">No source link recorded.</p>}
+              <details>
+                <summary className="cursor-pointer py-2 font-semibold text-ed-navy underline">Recorded items · {record.assets.length} {record.assets.length === 1 ? 'asset' : 'assets'} · {record.liabilities.length} {record.liabilities.length === 1 ? 'liability' : 'liabilities'}</summary>
+                <div className="mt-3 space-y-5">
+                  {record.assets.length ? <ArchiveTable caption="Assets"><thead><tr><th scope="col">Description</th><th scope="col">Value</th><th scope="col">Source note</th></tr></thead><tbody>{record.assets.map((item, index) => <tr key={index}><td>{item.description || 'Not recorded'}</td><td className="archive-figure">{amount(item.value)}</td><td>{item.source || 'Not recorded'}</td></tr>)}</tbody></ArchiveTable> : <p>No asset items recorded.</p>}
+                  {record.liabilities.length ? <ArchiveTable caption="Liabilities"><thead><tr><th scope="col">Creditor</th><th scope="col">Nature</th><th scope="col">Balance</th></tr></thead><tbody>{record.liabilities.map((item, index) => <tr key={index}><td>{item.creditor || 'Not recorded'}</td><td>{item.nature || 'Not recorded'}</td><td className="archive-figure">{amount(item.balance)}</td></tr>)}</tbody></ArchiveTable> : <p>No liability items recorded.</p>}
+                </div>
+              </details>
+            </>}</FilingPreview>
+          </section>;
+        })}
       </div>
-    </section>)}
     </div>
   </>;
 }

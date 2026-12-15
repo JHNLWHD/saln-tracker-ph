@@ -15,9 +15,9 @@ export function PersonCard({ person, featured }: {
 
   return (
     <article aria-label={person.canonicalName} className={featured ? `official-card ${featuredCardClasses[featured]}` : 'official-card'}>
-      <div className="official-card-photo">
+      <Link to={href} prefetch="intent" className="official-card-photo" aria-label={`View SALN profile for ${person.canonicalName}`}>
         <OfficialPortrait slug={person.slug} name={person.canonicalName} />
-      </div>
+      </Link>
       <div className="official-card-content">
         <header className="official-card-heading">
           <h3><Link to={href}>{person.canonicalName}</Link></h3>

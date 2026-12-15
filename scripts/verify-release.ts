@@ -10,6 +10,7 @@ import { connectArchive } from '../app/db/client.server';
 import { applyReviewedManifest, manifestDigest, validateReviewedManifest } from '../app/db/manifests.server';
 import { exportPublicSnapshot } from '../app/archive/snapshot.server';
 import { createDbArchive } from '../app/db/people.server';
+import { salnExplorerHeading } from '../app/page-meta';
 import { migrateArchive } from './migrate';
 import { createLocalDocumentStorage } from '../app/storage/objects.server';
 import { readReleaseRoute } from './release-http';
@@ -59,7 +60,7 @@ export async function verifyReleaseHttp(base: string, revision: string, artifact
   for (const [file, contents] of [['archive.json', artifacts.snapshotJson], ['source-checksums.json', artifacts.checksumManifestJson]]) {
     const canonical = await get(`/data/${artifacts.snapshot.version}/${file}`); assert.equal(canonical.status, 200); assert.equal(await canonical.text(), contents);
   }
-  const pages: [string, string][] = [['/?view=reviewed', 'Explore declared assets and net worth'], ['/people?view=reviewed', 'Find and browse People'], ['/about', 'About SALN Tracker PH'], ['/resources', 'Resources'], ['/source-tip', 'Suggest a source']];
+  const pages: [string, string][] = [['/?view=reviewed', salnExplorerHeading], ['/people?view=reviewed', 'Find and browse People'], ['/about', 'About SALN Tracker PH'], ['/resources', 'Resources'], ['/source-tip', 'Suggest a source']];
   for (const person of artifacts.snapshot.data.people) pages.push([`/official/${encodeURIComponent(person.slug)}?view=reviewed`, person.canonicalName]);
   for (const [path, heading] of pages) {
     const response = await get(path); assert.equal(response.status, 200, path);

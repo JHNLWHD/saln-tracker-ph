@@ -3,12 +3,13 @@ import type { ArchiveHome as HomeData, RosterRow } from '../archive/types';
 import { EmptyState, EvidenceRow } from './ui/Archive';
 import { PageMasthead } from './layout/PageMasthead';
 import { PersonCard } from './PersonCard';
+import { salnExplorerHeading } from '../page-meta';
 
 const scopeLabels = { executive: 'President and Vice President', senate: 'Senate', speaker: 'Speaker of the House', house: 'House of Representatives', local: 'Local elected offices' };
 
 export function ArchiveHome({ data }: { data: HomeData }) {
   return <>
-    <PageMasthead variant="hero" context={{ left: 'Statements of Assets, Liabilities and Net Worth' }} title="Explore declared assets and net worth" lede="Browse SALN documents and the declared totals they contain.">
+    <PageMasthead variant="hero" context={{ left: 'Statements of Assets, Liabilities and Net Worth' }} title={salnExplorerHeading} lede="Browse SALN documents and the declared totals they contain.">
       <div className="flex flex-wrap gap-x-6"><Link to="/people?view=reviewed" className="inline-flex min-h-11 items-center font-semibold">Find SALN documents <span aria-hidden="true" className="ml-2">→</span></Link><Link to="/" className="inline-flex min-h-11 items-center">Browse all officials</Link></div>
     </PageMasthead>
     <div className="archive-container space-y-10 py-8 md:py-10" data-saln-view="documents">
