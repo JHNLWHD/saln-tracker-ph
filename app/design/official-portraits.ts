@@ -315,8 +315,8 @@ const portraits = {
   },
   "richard-gordon": {
     src: "/officials/richard-gordon.webp",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Richard_Gordon_and_Alunan_COC_filing_2019_elections_(cropped).jpg",
-    author: "Avito C. Dalan for the Philippine News Agency",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Richard_%22Dick%22_Gordon_(01-07-2026).jpg",
+    author: "Joan Bondoc for the Philippine News Agency",
     ...governmentWork,
   },
   "richard-p-palpal-latoc": {
