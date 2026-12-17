@@ -55,6 +55,17 @@ test('joined source URLs render generically while nested URLs and the original r
   }
 });
 
+test('headings show the reporting date when it is not the December 31 year-end or a year has two entries; otherwise they stay plain', () => {
+  const profile: LegacyProfile = structuredClone(baseline.profiles[0]);
+  const base = profile.saln_records[0];
+  const entry = (year: number, source_description: string | null) => ({ ...base, year, source_description });
+  const headings = (records: ReturnType<typeof entry>[]) => [...renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, createElement(LegacyPersonProfile, { profile: { ...profile, saln_records: records } }))).matchAll(/<h2 id="legacy-year-\d+">([^<]*)<\/h2>/g)].map(row => row[1]);
+  assert.deepEqual(headings([entry(2019, 'Senator, as of June 30, 2019. Mixed reporting dates.'), entry(2019, 'Senate 2019 summary')]), ['2019 SALN entry · as of June 30, 2019', '2019 SALN entry']);
+  assert.deepEqual(headings([entry(2019, 'Senator, as of June 30, 2019.')]), ['2019 SALN entry · as of June 30, 2019']);
+  assert.deepEqual(headings([entry(2019, 'Senator, as of December 31, 2019, row 12.'), entry(2019, 'as of June 30, 2019')]), ['2019 SALN entry · as of December 31, 2019', '2019 SALN entry · as of June 30, 2019']);
+  assert.deepEqual(headings([entry(2019, 'as of December 31, 2019'), entry(2020, 'as of December 31, 2020'), entry(2021, null)]), ['2021 SALN entry', '2020 SALN entry', '2019 SALN entry']);
+});
+
 test('legacy profiles without a stored slug keep their document ID routes and neighboring profiles', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'saln-legacy-slug-'));
   const url = `file:${join(directory, 'archive.db')}`, { client, db } = connectArchive({ url });
