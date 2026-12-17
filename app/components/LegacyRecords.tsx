@@ -151,6 +151,9 @@ export function LegacyDirectory({ data, query = '', filters = { q: query, branch
   </>;
 }
 
+// The reporting date lives only in the source note ("as of June 30, 2019"). Show it in the heading when it is not the usual December 31 year-end, or when a year has two entries, so they read apart.
+const reportingDate = (note: string | null) => note?.match(/\bas of ((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})/)?.[1];
+
 export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
   const records = profile.saln_records.map((record, index) => {
     const entryId = `legacy-entry-${index + 1}`;
@@ -179,7 +182,9 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
       ? { filing, preview: { entryId, year: String(record.year), src: filing.path,
           title: `${filing.name}, ${record.year} SALN (redacted)`, label: 'Preview redacted PDF' } }
       : undefined;
-    return { record, index, entryId, links, previews, copies, redacted };
+    const date = reportingDate(record.source_description);
+    const asOf = date && (date !== `December 31, ${record.year}` || profile.saln_records.filter(item => item.year === record.year).length > 1) ? date : undefined;
+    return { record, index, entryId, links, previews, copies, redacted, asOf };
   }).sort((a, b) => b.record.year - a.record.year);
   const years = new Map<number, { year: string; href: string; count: number; preview?: PreviewSource }>();
   for (const { record, entryId, previews, redacted } of records) {
@@ -195,10 +200,10 @@ export function LegacyPersonProfile({ profile }: { profile: LegacyProfile }) {
     <div className="archive-container space-y-5 py-5 md:py-7">
       <ProfileTimeline key={profile.id} items={[...years.values()]}>
         {!records.length && <p className="pt-8 md:pt-10">No SALN entries recorded.</p>}
-        {records.map(({ record, index, entryId, links, previews, copies, redacted }) => (
+        {records.map(({ record, index, entryId, links, previews, copies, redacted, asOf }) => (
           <section id={entryId} key={`${profile.id}:${index}`} tabIndex={-1} aria-labelledby={`legacy-year-${index}`} className="profile-filing">
             <header className="profile-filing-header space-y-2">
-              <h2 id={`legacy-year-${index}`}>{record.year} SALN entry</h2>
+              <h2 id={`legacy-year-${index}`}>{record.year} SALN entry{asOf && ` · as of ${asOf}`}</h2>
               <p className="archive-muted text-sm">Filing date: {record.date_filed || 'Not recorded'} · Recorded status: {record.status || 'Not recorded'}</p>
             </header>
             <FilingPreview entryId={entryId}>{previewButton => <>
