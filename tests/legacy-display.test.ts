@@ -289,6 +289,8 @@ test('the 11 newest profiles show their exact-ID portraits with credits, and any
     assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [350, 461], `${id} dimensions`);
   }
   assert.equal(new Set(entries.map(([id]) => officialPortraits[id]!.sourceUrl)).size, entries.length, 'No two profiles share a photo');
+  // The first Gordon photo was the other man in a two-person filing photo (Alunan, on the right); his caption names Gordon on the left only.
+  assert.doesNotMatch(officialPortraits['richard-gordon']!.sourceUrl, /Alunan/);
 
   // Only the exact ID matches: near misses and inherited property names keep the initials fallback.
   for (const [id, name, initials] of [['bong-revilla', 'Bong Revilla Jr.', 'BR'], ['gregorio-honasan-ii', 'Gregorio Honasan II', 'GH'], ['sonny-angara-2', 'Sonny Angara', 'SA'], ['constructor', 'Constructor Person', 'CP']]) {
