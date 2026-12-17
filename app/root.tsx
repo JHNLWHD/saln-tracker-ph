@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { PostHogProvider } from 'posthog-js/react'
+import { dropInjectedBridgeErrors } from "./analytics";
 
 import type { Route } from "./+types/root";
 import stylesheet from "./app.css?url";
@@ -57,6 +58,7 @@ export default function App() {
         capture_pageview: true,
         capture_pageleave: true,
         capture_exceptions: true,
+        before_send: dropInjectedBridgeErrors,
         autocapture: false,
         disable_session_recording: true,
         debug: import.meta.env.MODE === "development",
