@@ -34,7 +34,9 @@ Data changes still go through the Turso console. They need no deploy.
 
 ## Documents over 25 MiB
 
-Workers static assets accept files up to 25 MiB. `public/.assetsignore` leaves out `saln/rodrigo-duterte/2016-rodrigo-duterte.pdf` and `2019-rodrigo-duterte.pdf`, which are larger. Until they are served from R2 at their current URLs, those two addresses return 404 from the Worker.
+The React Router build hook splits PDFs over 25 MiB into 16 MiB parts under `build/client/pdf-parts/` and writes their sizes and SHA-256 digests to an index there. Only the build copies change. The Worker serves the original `/saln/` URLs (including the 2016 and 2019 Rodrigo Duterte PDFs) with byte ranges, HEAD and conditional requests. Smaller PDFs stay ordinary assets. These files require no R2 uploads.
+
+The Worker runs before assets so HTTP requests for pages and PDFs redirect to HTTPS. Local development and loopback testing allow HTTP.
 
 ## Local
 
