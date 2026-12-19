@@ -4,11 +4,15 @@ The site runs as one Worker (`workers/app.ts`) with the built client files as st
 
 ## Deploy
 
-Connect the GitHub repository to the Worker under **Workers & Pages → saln-tracker-ph → Settings → Builds**:
+Use these settings in **Workers & Pages → saln-tracker-ph → Settings → Builds**.
 
+- Root directory: repository root
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
+- Preview command: `npx wrangler preview`
 - Production branch: `main`. Other branches build previews, which use the saved public copy and need no Archive variables.
+
+Keep the [required `previews` block](https://developers.cloudflare.com/workers/previews/configuration/) in `wrangler.jsonc` even when there are no preview bindings. The Vite plugin writes the deployable config to `build/server/wrangler.json`. Check with `npx wrangler preview` on a feature branch. A successful `wrangler deploy --dry-run` does not validate preview settings. A preview deployment may have no public URL if preview URLs are disabled.
 
 Builds run on Node 22.19 or later. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
 

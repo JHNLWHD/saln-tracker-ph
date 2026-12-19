@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   // nodejs_compat provides node:crypto, node:net and process.env, which the Archive code uses.
   "compatibility_flags": ["nodejs_compat"],
+  // Required by Workers Builds for non-production branches. Previews use saved public data.
+  "previews": {},
   "assets": {
     "binding": "ASSETS",
     "run_worker_first": true,
