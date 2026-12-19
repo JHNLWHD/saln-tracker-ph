@@ -40,6 +40,7 @@ Home and the original profile URLs show that copy; the reviewed views are empty.
 
 ## Release and operator guides
 
+- [Cloudflare builds, read-only recovery and deployment](ops/cloudflare.md)
 - [Isolated develop deployment](ops/develop.md)
 - [Develop acceptance](ops/develop-acceptance.md)
 - [Private Source Tips](ops/source-tips.md)

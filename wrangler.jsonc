@@ -13,6 +13,7 @@
     "html_handling": "none"
   },
   "observability": { "enabled": true },
+  "keep_vars": true,
   // Set ARCHIVE_ADAPTER, TURSO_*, ARCHIVE_STORAGE, R2_* and SOURCE_TIPS_* as Worker variables and secrets in the Cloudflare dashboard.
   // Never commit them here. See ops/cloudflare.md.
 }

@@ -7,7 +7,7 @@ The site runs as one Worker (`workers/app.ts`) with the built client files as st
 Use these settings in **Workers & Pages → saln-tracker-ph → Settings → Builds**.
 
 - Root directory: repository root
-- Build command: `npm run build`
+- Build command: `npm run build:recovery` while the site uses saved records. Switch to `npm run build` only with the live Archive configured.
 - Deploy command: `npx wrangler deploy`
 - Preview command: `npx wrangler preview`
 - Production branch: `main`. Other branches build previews, which use the saved public copy and need no Archive variables.
@@ -16,9 +16,30 @@ Keep the [required `previews` block](https://developers.cloudflare.com/workers/p
 
 Builds run on Node 22.19 or later. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
 
-Deploy by hand with `npm run deploy` after `npx wrangler login`.
+## Reproducing the read-only site
 
-## Runtime variables
+Before merging, check the build command. Production has been serving a repository snapshot without Turso credentials. The normal `npm run build` on `main` expects Turso and will fail at request time without them. The `npm run deploy` shortcut also rebuilds in that mode.
+
+`npm run build:recovery` packages 50 saved Legacy profiles and 134 entries. It replays the release manifests in a temporary local database, checks the release plan and published snapshot, and packages only the public projection for the 27 eligible Reviewed Archive profiles. The two sets overlap. The build stops if reviewed filings are added or the reviewed directory outgrows one page. This mode displays a saved-records notice and disables private Source Tips. It cannot show database-only changes.
+
+To test a recovery build locally, use Node 22.19 or later and run these commands from a clean checkout.
+
+```sh
+npm ci
+WORKERS_CI_COMMIT_SHA=$(git rev-parse HEAD) npm run build:recovery
+npx wrangler deploy --dry-run
+npx vite preview
+```
+
+From another shell, set `DEPLOYMENT_ORIGIN` to the preview origin and run the verifier. It checks the release metadata, profiles, aliases and every PDF against the checkout, including ranges across part boundaries. It downloads about 528 MiB and also tests HTTPS redirection on public HTTPS origins.
+
+```sh
+node --import tsx cloudflare/verify.ts "$DEPLOYMENT_ORIGIN" "$(git rev-parse HEAD)"
+```
+
+For a manually approved recovery release, deploy the verified output with `npx wrangler deploy` without rebuilding. Verify the production origin again after release.
+
+## Live Archive runtime variables
 
 Set these under **Settings → Variables and secrets**, never in the repository. The Worker reads them through `process.env` (`nodejs_compat`).
 

@@ -35,19 +35,7 @@ export async function readDirectory(tx: ArchiveReader, filters: DirectoryFilters
   if (filters.documents) conditions.push(filters.documents === 'available' ? hasDocuments : sql`not ${hasDocuments}`);
   if (filters.year) conditions.push(sql`exists (select 1 from ${s.filings} where ${canonicalPersonId(s.filings.personId)} = ${s.people.id} and substr(${effectiveField('filing', s.filings.id, 'reportingDate.value', s.filings.reportingDate)}, 1, 4) = ${filters.year})`);
   if (filters.q) {
-    const identityId = sql`identity.id`;
-    const variants = effectiveField('person', identityId, 'nameVariants', sql`(select coalesce(json_group_array(value), '[]') from person_names where person_id = identity.id)`);
-    // ponytail: fold only approved name fields in the server; use a Unicode FTS index when this bounded-field scan becomes too large.
-    const fields = sql`json_array(
-      (select json_group_array(json_array(${effectiveField('person', identityId, 'canonicalName', sql`identity.canonical_name`)},
-        case when identity.id != ${s.people.id} then identity.canonical_name end, json(${variants}))) from people identity where ${canonicalPersonId(identityId)} = ${s.people.id}),
-      (select json_group_array(${effectiveField('filing', s.filings.id, 'filerName', s.filings.filerName)}) from ${s.filings} where ${canonicalPersonId(s.filings.personId)} = ${s.people.id}),
-      (select json_group_array(json_array(${s.offices.name}, ${s.constituencies.name},
-        (select json_group_array(${s.jurisdictions.name}) from ${s.jurisdictions} where ${s.jurisdictions.id} in (${s.offices.jurisdictionId}, ${s.constituencies.jurisdictionId}))))
-        from ${s.tenures} inner join ${s.offices} on ${s.offices.id} = ${s.tenures.officeId} left join ${s.constituencies} on ${s.constituencies.id} = ${s.tenures.constituencyId}
-        where ${canonicalPersonId(s.tenures.personId)} = ${s.people.id} and ${s.offices.included} = 1 and ${tenureIsVerified()}))`;
-    // Keep table qualifiers inside these correlated subqueries when Drizzle builds a single-table selection.
-    const candidates = await tx.select({ id: s.people.id, fields: sql<string>`${fields}` }).from(s.people).where(and(...conditions));
+    const candidates = await directorySearchFields(tx, and(...conditions)!);
     const query = searchText(filters.q);
     const ids = candidates.filter(row => JSON.parse(row.fields).flat(Infinity).some((value: unknown) => typeof value === 'string' && searchText(value).includes(query))).map(row => row.id);
     conditions.push(sql`${s.people.id} in (select value from json_each(${JSON.stringify(ids)}))`);
@@ -84,4 +72,20 @@ export async function readDirectory(tx: ArchiveReader, filters: DirectoryFilters
     return { ...row, offices: memberships.filter(member => member.personId === row.id).map(member => member.name), latestSummary: latest.length === 1 ? latest[0].summary : null,
       ...(latest.length ? { summaryCount: latest.length, ...(latest.length === 1 ? { summaryReportingDate: latest[0].reportingDate } : {}) } : {}) };
   }), total, page, pageSize, offices, jurisdictions };
+}
+
+export function directorySearchFields(tx: ArchiveReader, where: SQL = personIsEligible()) {
+  const identityId = sql`identity.id`;
+  const variants = effectiveField('person', identityId, 'nameVariants', sql`(select coalesce(json_group_array(value), '[]') from person_names where person_id = identity.id)`);
+  // ponytail: fold only approved name fields in the server; use a Unicode FTS index when this bounded-field scan becomes too large.
+  const fields = sql`json_array(
+    (select json_group_array(json_array(${effectiveField('person', identityId, 'canonicalName', sql`identity.canonical_name`)},
+      case when identity.id != ${s.people.id} then identity.canonical_name end, json(${variants}))) from people identity where ${canonicalPersonId(identityId)} = ${s.people.id}),
+    (select json_group_array(${effectiveField('filing', s.filings.id, 'filerName', s.filings.filerName)}) from ${s.filings} where ${canonicalPersonId(s.filings.personId)} = ${s.people.id}),
+    (select json_group_array(json_array(${s.offices.name}, ${s.constituencies.name},
+      (select json_group_array(${s.jurisdictions.name}) from ${s.jurisdictions} where ${s.jurisdictions.id} in (${s.offices.jurisdictionId}, ${s.constituencies.jurisdictionId}))))
+      from ${s.tenures} inner join ${s.offices} on ${s.offices.id} = ${s.tenures.officeId} left join ${s.constituencies} on ${s.constituencies.id} = ${s.tenures.constituencyId}
+      where ${canonicalPersonId(s.tenures.personId)} = ${s.people.id} and ${s.offices.included} = 1 and ${tenureIsVerified()}))`;
+  // Keep table qualifiers inside these correlated subqueries when Drizzle builds a single-table selection.
+  return tx.select({ id: s.people.id, fields: sql<string>`${fields}` }).from(s.people).where(where);
 }

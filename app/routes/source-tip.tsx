@@ -16,11 +16,12 @@ export function headers({ actionHeaders }: Pick<Route.HeadersArgs, 'actionHeader
 export function meta() { return [{ title: 'Suggest a source | SALN Tracker PH' }, { name: 'description', content: 'Suggest a source URL for SALN Tracker PH.' }, { name: 'robots', content: 'noindex,nofollow' }]; }
 export function loader({ request }: Route.LoaderArgs) {
   const hint = new URL(request.url).searchParams.get('person') ?? '';
-  return data({ configured: sourceTipsConfigured(), personHint: /^[A-Za-z0-9:._-]{1,128}$/.test(hint) ? hint : '' }, { headers: privateHeaders });
+  return data({ configured: !import.meta.env?.SALN_RECOVERY && sourceTipsConfigured(), personHint: /^[A-Za-z0-9:._-]{1,128}$/.test(hint) ? hint : '' }, { headers: privateHeaders });
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const fail = (error: string, status: number) => data({ success: false as const, error, errors: {}, values: undefined }, { status, headers: privateHeaders });
+  if (import.meta.env?.SALN_RECOVERY) return fail('Source Tips are temporarily unavailable.', 503);
   if (request.method !== 'POST') return fail('Use the Source Tip form to submit a source.', 405);
   if (request.headers.get('Origin') !== new URL(request.url).origin) return fail('Reload the form and submit it from this site.', 403);
   if (request.headers.get('Content-Type')?.split(';')[0].trim() !== 'application/x-www-form-urlencoded') return fail('Use the URL form. File uploads are not accepted.', 415);

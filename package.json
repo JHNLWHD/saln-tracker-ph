@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "react-router build",
+    "build:recovery": "node --import tsx cloudflare/project.ts && SALN_RECOVERY=1 npm run build",
     "dev": "react-router dev",
     "start": "npm run dev",
     "typecheck": "react-router typegen && tsc",

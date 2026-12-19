@@ -11,7 +11,9 @@ export function Header() {
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="site-strip on-navy">
-        <p className="archive-container">A volunteer project by <a href="https://bettergov.ph/" target="_blank" rel="noopener noreferrer">BetterGov.ph</a></p>
+        <p className="archive-container">A volunteer project by <a href="https://bettergov.ph/" target="_blank" rel="noopener noreferrer">BetterGov.ph</a>
+          {import.meta.env?.SALN_RECOVERY && <span className="sm:ml-auto">Showing saved records. Recent updates may be missing.</span>}
+        </p>
       </div>
       <header className="site-header">
         <div className="archive-container">
