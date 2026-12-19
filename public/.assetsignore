@@ -1,0 +1,3 @@
+# Too large for Workers static assets (25 MiB limit). Serve these from R2 instead. See ops/cloudflare.md.
+saln/rodrigo-duterte/2016-rodrigo-duterte.pdf
+saln/rodrigo-duterte/2019-rodrigo-duterte.pdf

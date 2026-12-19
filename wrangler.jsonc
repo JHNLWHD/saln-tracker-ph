@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "saln-tracker-ph",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat provides node:crypto, node:net and process.env, which the Archive code uses.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Set ARCHIVE_ADAPTER, TURSO_*, ARCHIVE_STORAGE, R2_* and SOURCE_TIPS_* as Worker variables and secrets in the Cloudflare dashboard.
+  // Never commit them here. See ops/cloudflare.md.
+}

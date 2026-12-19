@@ -24,8 +24,11 @@ Secondary document views remain available through `/?view=reviewed`, `/people?vi
 To run the app without a database token, use the bundled copy of the public records, saved on 18 October 2026:
 
 ```bash
-ARCHIVE_ENVIRONMENT=preview ARCHIVE_ADAPTER=local npm run dev
+printf 'ARCHIVE_ENVIRONMENT=preview\nARCHIVE_ADAPTER=local\n' > .dev.vars
+npm run dev
 ```
+
+The dev server runs in the Workers runtime, which reads settings from `.dev.vars` (or `.env` when there is no `.dev.vars`), not from the shell. Both files are ignored by Git.
 
 Home and the original profile URLs show that copy; the reviewed views are empty. With `ARCHIVE_ADAPTER=local` alone, every view is empty. Use a `file:` database only for isolated imports and tests, as described below.
 
