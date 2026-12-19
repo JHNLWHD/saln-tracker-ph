@@ -10,7 +10,7 @@ Connect the GitHub repository to the Worker under **Workers & Pages → saln-tra
 - Deploy command: `npx wrangler deploy`
 - Production branch: `main`. Other branches build previews, which use the saved public copy and need no Archive variables.
 
-Wrangler and the Cloudflare plugin are pinned to 4.152.0 and 1.65.0 so that the build works on Node 22.12 or later, which is what the other BetterGov Workers use. Wrangler 4.173 and later need Node 22.19, which Cloudflare's build image may not provide. Raise the pins together with a `NODE_VERSION` build variable. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
+Wrangler needs Node 22.19 or later, and `.node-version` pins the build to 22.23.4. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
 
 Deploy by hand with `npm run deploy` after `npx wrangler login`.
 

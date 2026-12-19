@@ -41,7 +41,7 @@
     "react-router": "^7.18.5"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.65.0",
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@react-router/dev": "^7.18.5",
     "@types/node": "^20.17.32",
     "@types/react": "^18.3.20",
@@ -57,9 +57,6 @@
     "typescript": "^5.8.3",
     "vite": "^7.3.8",
     "vite-tsconfig-paths": "^5.1.4",
-    "wrangler": "4.152.0"
-  },
-  "engines": {
-    "node": ">=22.12.0"
+    "wrangler": "^4.175.0"
   }
 }
