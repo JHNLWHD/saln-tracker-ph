@@ -19,7 +19,7 @@
     "archive:audit-legacy": "node --import tsx scripts/legacy-audit.ts",
     "archive:prepare-legacy-copy": "node --import tsx scripts/legacy-copy.ts",
     "archive:source-tip-destination": "node --import tsx scripts/source-tip-destination.ts",
-    "build:netlify": "node --import tsx scripts/develop-preflight.ts && npm run build",
+    "build:develop": "node --import tsx scripts/develop-preflight.ts && npm run build",
     "archive:verify-release": "node --import tsx scripts/verify-release.ts",
     "archive:verify-recovery": "node --import tsx scripts/verify-recovery.ts",
     "archive:verify-retirement": "node --import tsx scripts/verify-retirement.ts"
