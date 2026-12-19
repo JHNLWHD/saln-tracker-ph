@@ -10,7 +10,7 @@ Connect the GitHub repository to the Worker under **Workers & Pages → saln-tra
 - Deploy command: `npx wrangler deploy`
 - Production branch: `main`. Other branches build previews, which use the saved public copy and need no Archive variables.
 
-Wrangler needs Node 22.19 or later, and `.node-version` pins the build to 22.23.4. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
+Builds run on Node 22.19 or later. Cloudflare sets `WORKERS_CI_COMMIT_SHA`, which `/ping` reports in `x-archive-revision`.
 
 Deploy by hand with `npm run deploy` after `npx wrangler login`.
 
