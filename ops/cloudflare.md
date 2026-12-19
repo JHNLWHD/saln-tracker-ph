@@ -6,7 +6,7 @@ The site runs as one Worker (`workers/app.ts`) with the built client files as st
 
 Connect the GitHub repository to the Worker under **Workers & Pages → saln-tracker-ph → Settings → Builds**:
 
-- Build command: `npm run build`
+- Build command: `npm run build`. `npm run build:netlify` also works, because the name is kept for builds that still use it. Its environment check does nothing outside Netlify.
 - Deploy command: `npx wrangler deploy`
 - Production branch: `main`. Other branches build previews, which use the saved public copy and need no Archive variables.
 
