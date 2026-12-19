@@ -40,7 +40,7 @@ test('the configured local preview shows all saved Home and profile records with
 });
 
 async function definesFor(env: Record<string, string | undefined>) {
-  const keys = ['CONTEXT', 'ARCHIVE_ENVIRONMENT', 'ARCHIVE_ADAPTER'];
+  const keys = ['WORKERS_CI_BRANCH', 'ARCHIVE_ENVIRONMENT', 'ARCHIVE_ADAPTER'];
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   for (const key of keys) { const value = env[key]; if (value === undefined) delete process.env[key]; else process.env[key] = value; }
   try {
@@ -51,11 +51,11 @@ async function definesFor(env: Record<string, string | undefined>) {
   }
 }
 
-test('a Netlify PR preview without Archive settings is built to use the saved public copy', async () => {
-  const preview = await definesFor({ CONTEXT: 'deploy-preview' });
+test('a Cloudflare preview build of a branch without Archive settings is built to use the saved public copy', async () => {
+  const preview = await definesFor({ WORKERS_CI_BRANCH: 'feat/example' });
   assert.equal(preview['process.env.ARCHIVE_ENVIRONMENT'], '"preview"');
   assert.equal(preview['process.env.ARCHIVE_ADAPTER'], '"local"');
-  for (const other of [{ CONTEXT: 'production' }, { CONTEXT: 'branch-deploy' }, { CONTEXT: 'deploy-preview', ARCHIVE_ADAPTER: 'turso' }, {}]) {
+  for (const other of [{ WORKERS_CI_BRANCH: 'main' }, { WORKERS_CI_BRANCH: 'feat/example', ARCHIVE_ADAPTER: 'turso' }, {}]) {
     const defined = await definesFor(other);
     assert.ok(!('process.env.ARCHIVE_ENVIRONMENT' in defined) && !('process.env.ARCHIVE_ADAPTER' in defined), JSON.stringify(other));
   }

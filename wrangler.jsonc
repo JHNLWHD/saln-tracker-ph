@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "saln-tracker-ph",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat provides node:crypto, node:net and process.env, which the Archive code uses.
+  "compatibility_flags": ["nodejs_compat"],
+  // Required by Workers Builds for non-production branches. Previews use saved public data.
+  "previews": {},
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "observability": { "enabled": true },
+  "keep_vars": true,
+  // Set ARCHIVE_ADAPTER, TURSO_*, ARCHIVE_STORAGE, R2_* and SOURCE_TIPS_* as Worker variables and secrets in the Cloudflare dashboard.
+  // Never commit them here. See ops/cloudflare.md.
+}

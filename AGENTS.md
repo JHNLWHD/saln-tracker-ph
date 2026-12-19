@@ -2,7 +2,7 @@
 
 A public archive of the asset declarations (SALNs) of Philippine public officials, live at https://saln.bettergov.ph. Legacy Records include appointed officials; the Reviewed Archive admits only people with a Verified Tenure in an included elected office. It shows what officials declared and the source evidence. It stays neutral: it makes no claim about real wealth, compliance or wrongdoing.
 
-React Router 7 (SSR) on Netlify, Drizzle over Turso/libSQL for metadata, and object storage (R2 or local disk) for documents.
+React Router 7 (SSR) on Cloudflare Workers, Drizzle over Turso/libSQL for metadata, and object storage (R2 or local disk) for documents.
 
 ## Two data sets, one site
 
@@ -24,8 +24,11 @@ A legacy value becomes a reviewed fact only through source review and a manifest
 Preview the default pages with saved data and no credentials:
 
 ```bash
-ARCHIVE_ENVIRONMENT=preview ARCHIVE_ADAPTER=local npm run dev
+printf 'ARCHIVE_ENVIRONMENT=preview\nARCHIVE_ADAPTER=local\n' > .dev.vars
+npm run dev
 ```
+
+The dev server runs in the Workers runtime, which reads settings from `.dev.vars` (or `.env` when there is no `.dev.vars`), not from the shell. Both files are ignored by Git.
 
 The reviewed view is always empty in that mode. To see reviewed data, run against a local database instead, using the README's "Local reviewed Archive" steps. With the `.env.example` settings, the app reads the shared hosted database.
 

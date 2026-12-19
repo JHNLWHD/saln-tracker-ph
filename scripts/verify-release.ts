@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { connectArchive } from '../app/db/client.server';
+import { connectArchive, type ArchiveDatabase } from '../app/db/client.server';
 import { applyReviewedManifest, manifestDigest, validateReviewedManifest } from '../app/db/manifests.server';
 import { exportPublicSnapshot } from '../app/archive/snapshot.server';
 import { createDbArchive } from '../app/db/people.server';
@@ -15,7 +15,11 @@ import { migrateArchive } from './migrate';
 import { createLocalDocumentStorage } from '../app/storage/objects.server';
 import { readReleaseRoute } from './release-http';
 
-export async function rehearseStageOne(sourceFiles: Record<string, string> = {}, planFile = new URL('../data/release/stage-one.json', import.meta.url)) {
+export async function rehearseStageOne(
+  sourceFiles: Record<string, string> = {},
+  planFile = new URL('../data/release/stage-one.json', import.meta.url),
+  onVerified?: (db: ArchiveDatabase) => Promise<void>,
+) {
   const plan = JSON.parse(await readFile(planFile, 'utf8'));
   if (!sourceFiles || typeof sourceFiles !== 'object' || Array.isArray(sourceFiles) || Object.entries(sourceFiles).some(([path, file]) => !plan.manifests.includes(path) || typeof file !== 'string' || !file)) throw new Error('Source files must map release manifest paths to local acquired files');
   const directory = await mkdtemp(join(tmpdir(), 'saln-release-'));
@@ -45,6 +49,7 @@ export async function rehearseStageOne(sourceFiles: Record<string, string> = {},
     assert.equal((await exportPublicSnapshot(db)).snapshotJson, artifacts.snapshotJson);
     const migrations = await client.execute('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at');
     const expectation = { counts, snapshotVersion: artifacts.snapshot.version, manifests: manifests.map(({ manifest }) => ({ id: manifest.id, digest: manifestDigest(manifest) })), migrations: migrations.rows };
+    await onVerified?.(db);
     return { expectation, artifacts, publicationReviewPending: plan.publicationReviewPending as string[] };
   } finally { client.close(); await rm(directory, { recursive: true, force: true }); }
 }
